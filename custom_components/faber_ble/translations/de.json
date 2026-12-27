@@ -1,0 +1,308 @@
+{
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "user": {
+        "description": "Wähle den Kamin aus, der eingerichtet werden soll.",
+        "data": {
+          "address": "Kamin"
+        }
+      },
+      "confirm": {
+        "description": "Möchtest du {name} einrichten? Schließe zuerst die Faber-App auf deinem Smartphone."
+      },
+      "pair": {
+        "title": "Mit dem Kamin koppeln",
+        "description": "Versetze {name} in den Bluetooth-Kopplungsmodus, schließe die Faber-App auf deinem Smartphone und klicke auf Absenden."
+      }
+    },
+    "error": {
+      "cannot_connect": "Verbindung zum Kamin fehlgeschlagen. Stelle sicher, dass er in Reichweite ist und die Faber-App geschlossen ist, und versuche es erneut.",
+      "not_in_pairing_mode": "Der Kamin hat die Kopplung abgelehnt. Versetze ihn in den Kopplungsmodus und versuche es erneut."
+    },
+    "abort": {
+      "already_configured": "Dieser Kamin ist bereits eingerichtet.",
+      "already_in_progress": "Die Einrichtung dieses Kamins läuft bereits.",
+      "no_devices_found": "Über Bluetooth wurde kein Kamin gefunden.",
+      "reauth_successful": "Der Kamin wurde erneut gekoppelt."
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "flame": {
+        "name": "Flamme"
+      },
+      "control_disabled": {
+        "name": "Fernbedienung gesperrt"
+      },
+      "warning": {
+        "name": "Warnung"
+      },
+      "no_start_warning": {
+        "name": "Startwarnung"
+      },
+      "error": {
+        "name": "Fehler"
+      },
+      "maintenance_expired": {
+        "name": "Wartung fällig"
+      }
+    },
+    "button": {
+      "reset": {
+        "name": "Zurücksetzen"
+      },
+      "sync_clock": {
+        "name": "Uhr synchronisieren"
+      }
+    },
+    "climate": {
+      "fireplace": {
+        "state_attributes": {
+          "preset_mode": {
+            "state": {
+              "manual": "Manuell",
+              "pattern": "Muster",
+              "thermostat": "Thermostat"
+            }
+          }
+        }
+      }
+    },
+    "light": {
+      "bottom_light": {
+        "name": "Unterbeleuchtung"
+      },
+      "top_light": {
+        "name": "Oberbeleuchtung"
+      },
+      "ground_light": {
+        "name": "Bodenbeleuchtung"
+      },
+      "aux_light": {
+        "name": "Zusatzbeleuchtung"
+      },
+      "flame_light": {
+        "name": "Flammenbeleuchtung"
+      }
+    },
+    "number": {
+      "flame_volume": {
+        "name": "Flammenhöhe"
+      },
+      "interaction_timeout": {
+        "name": "Abschaltzeit ohne Bedienung"
+      },
+      "presence_timeout": {
+        "name": "Abschaltzeit ohne Anwesenheit"
+      },
+      "mood_intensity": {
+        "name": "Stimmungsintensität"
+      },
+      "audio_volume": {
+        "name": "Lautstärke"
+      },
+      "fog_height": {
+        "name": "Nebelhöhe"
+      },
+      "fog_balance": {
+        "name": "Nebelbalance"
+      },
+      "ember_bed_intensity": {
+        "name": "Glutbett-Intensität"
+      },
+      "wood_glow_intensity": {
+        "name": "Holzglut-Intensität"
+      },
+      "water_hardness": {
+        "name": "Wasserhärte"
+      },
+      "heating_timer": {
+        "name": "Heizungs-Abschaltzeit"
+      },
+      "open_window_temp_drop": {
+        "name": "Temperaturabfall offenes Fenster"
+      },
+      "open_window_drop_time": {
+        "name": "Abfallzeit offenes Fenster"
+      },
+      "max_room_temperature": {
+        "name": "Maximale Raumtemperatur"
+      },
+      "temperature_offset": {
+        "name": "Raumtemperatur-Korrektur"
+      },
+      "humidity_offset": {
+        "name": "Luftfeuchtigkeits-Korrektur"
+      }
+    },
+    "select": {
+      "mode": {
+        "name": "Modus",
+        "state": {
+          "off": "Aus",
+          "standby": "Standby",
+          "manual": "Manuell",
+          "pattern": "Muster",
+          "thermostat": "Thermostat"
+        }
+      },
+      "pattern": {
+        "name": "Flammenmuster",
+        "state": {
+          "constant": "Konstant",
+          "campfire": "Lagerfeuer",
+          "eco": "Eco",
+          "relaxed": "Entspannt",
+          "party": "Party"
+        }
+      },
+      "heater": {
+        "name": "Heizung",
+        "state": {
+          "off": "Aus",
+          "low": "Niedrig",
+          "high": "Hoch"
+        }
+      },
+      "mood_theme": {
+        "name": "Stimmungsthema",
+        "state": {
+          "woud": "Wald",
+          "kampvuur": "Lagerfeuer",
+          "strand": "Strand",
+          "relax": "Relax",
+          "kustlijn": "Küste",
+          "woestijn": "Wüste",
+          "party": "Party",
+          "grafiti": "Graffiti",
+          "mindful": "Achtsam",
+          "theme_1": "Thema 1",
+          "theme_2": "Thema 2",
+          "theme_3": "Thema 3",
+          "theme_4": "Thema 4",
+          "theme_5": "Thema 5"
+        }
+      },
+      "remote_heat_level": {
+        "name": "Heizstufe Fernbedienung",
+        "state": {
+          "low": "Niedrig",
+          "high": "Hoch"
+        }
+      }
+    },
+    "sensor": {
+      "mode": {
+        "name": "Modus",
+        "state": {
+          "off": "Aus",
+          "standby": "Standby",
+          "manual": "Manuell",
+          "pattern": "Muster",
+          "thermostat": "Thermostat",
+          "simulate": "Simulation"
+        }
+      },
+      "running_mode": {
+        "name": "Steuerungsstatus",
+        "state": {
+          "not_supported": "Nicht unterstützt",
+          "run": "Aktiv",
+          "alarm": "Alarm",
+          "diagnose": "Diagnose",
+          "sw_loading": "Aktualisierung",
+          "test": "Test"
+        }
+      },
+      "flame_state": {
+        "name": "Flammenstatus",
+        "state": {
+          "off": "Aus",
+          "standby": "Standby",
+          "starting": "Startet",
+          "on": "Brennt",
+          "stopping": "Stoppt",
+          "flushing": "Spült",
+          "cool_down": "Kühlt ab"
+        }
+      },
+      "temperature": {
+        "name": "Temperatur"
+      },
+      "humidity": {
+        "name": "Luftfeuchtigkeit"
+      },
+      "pressure": {
+        "name": "Luftdruck"
+      },
+      "air_quality": {
+        "name": "Luftqualität"
+      },
+      "maintenance_date": {
+        "name": "Nächste Wartung"
+      },
+      "maintenance_hours": {
+        "name": "Wartungsstunden"
+      },
+      "active_errors": {
+        "name": "Aktive Fehler"
+      }
+    },
+    "switch": {
+      "mood_light": {
+        "name": "Stimmungsbeleuchtung"
+      },
+      "thermostat_program": {
+        "name": "Thermostat-Zeitplan"
+      },
+      "open_window_detection": {
+        "name": "Fenster-offen-Erkennung"
+      },
+      "presence_detection": {
+        "name": "Anwesenheitserkennung"
+      },
+      "ember_bed_follow": {
+        "name": "Glutbett folgt Flamme"
+      },
+      "heating_follows_flame": {
+        "name": "Heizung folgt Flamme"
+      },
+      "heating_auto_off": {
+        "name": "Heizung automatisch aus"
+      },
+      "max_room_temperature_check": {
+        "name": "Raumtemperaturgrenze"
+      },
+      "thermostat_allowed": {
+        "name": "Thermostat erlauben"
+      },
+      "schedule_allowed": {
+        "name": "Thermostat-Zeitplan erlauben"
+      }
+    },
+    "text": {
+      "schedule_monday": {
+        "name": "Zeitplan Montag"
+      },
+      "schedule_tuesday": {
+        "name": "Zeitplan Dienstag"
+      },
+      "schedule_wednesday": {
+        "name": "Zeitplan Mittwoch"
+      },
+      "schedule_thursday": {
+        "name": "Zeitplan Donnerstag"
+      },
+      "schedule_friday": {
+        "name": "Zeitplan Freitag"
+      },
+      "schedule_saturday": {
+        "name": "Zeitplan Samstag"
+      },
+      "schedule_sunday": {
+        "name": "Zeitplan Sonntag"
+      }
+    }
+  }
+}

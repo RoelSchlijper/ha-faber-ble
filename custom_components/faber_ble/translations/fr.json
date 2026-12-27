@@ -1,0 +1,308 @@
+{
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "user": {
+        "description": "Choisissez la cheminée à configurer.",
+        "data": {
+          "address": "Cheminée"
+        }
+      },
+      "confirm": {
+        "description": "Voulez-vous configurer {name} ? Fermez d'abord l'application Faber sur votre téléphone."
+      },
+      "pair": {
+        "title": "Appairer avec la cheminée",
+        "description": "Mettez {name} en mode d'appairage Bluetooth, fermez l'application Faber sur votre téléphone, puis cliquez sur Valider."
+      }
+    },
+    "error": {
+      "cannot_connect": "Impossible de se connecter à la cheminée. Assurez-vous qu'elle est à portée et que l'application Faber est fermée, puis réessayez.",
+      "not_in_pairing_mode": "La cheminée a refusé l'appairage. Mettez-la en mode d'appairage et réessayez."
+    },
+    "abort": {
+      "already_configured": "Cette cheminée est déjà configurée.",
+      "already_in_progress": "La configuration de cette cheminée est déjà en cours.",
+      "no_devices_found": "Aucune cheminée n'a été trouvée via Bluetooth.",
+      "reauth_successful": "La cheminée a été réappairée."
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "flame": {
+        "name": "Flamme"
+      },
+      "control_disabled": {
+        "name": "Télécommande verrouillée"
+      },
+      "warning": {
+        "name": "Avertissement"
+      },
+      "no_start_warning": {
+        "name": "Avertissement de démarrage"
+      },
+      "error": {
+        "name": "Erreur"
+      },
+      "maintenance_expired": {
+        "name": "Entretien requis"
+      }
+    },
+    "button": {
+      "reset": {
+        "name": "Réinitialiser"
+      },
+      "sync_clock": {
+        "name": "Synchroniser l'horloge"
+      }
+    },
+    "climate": {
+      "fireplace": {
+        "state_attributes": {
+          "preset_mode": {
+            "state": {
+              "manual": "Manuel",
+              "pattern": "Motif",
+              "thermostat": "Thermostat"
+            }
+          }
+        }
+      }
+    },
+    "light": {
+      "bottom_light": {
+        "name": "Éclairage inférieur"
+      },
+      "top_light": {
+        "name": "Éclairage supérieur"
+      },
+      "ground_light": {
+        "name": "Éclairage au sol"
+      },
+      "aux_light": {
+        "name": "Éclairage auxiliaire"
+      },
+      "flame_light": {
+        "name": "Éclairage de flamme"
+      }
+    },
+    "number": {
+      "flame_volume": {
+        "name": "Hauteur de flamme"
+      },
+      "interaction_timeout": {
+        "name": "Délai d'arrêt sans interaction"
+      },
+      "presence_timeout": {
+        "name": "Délai d'arrêt sans présence"
+      },
+      "mood_intensity": {
+        "name": "Intensité d'ambiance"
+      },
+      "audio_volume": {
+        "name": "Volume sonore"
+      },
+      "fog_height": {
+        "name": "Hauteur de brume"
+      },
+      "fog_balance": {
+        "name": "Équilibre de brume"
+      },
+      "ember_bed_intensity": {
+        "name": "Intensité du lit de braises"
+      },
+      "wood_glow_intensity": {
+        "name": "Intensité de la lueur du bois"
+      },
+      "water_hardness": {
+        "name": "Dureté de l'eau"
+      },
+      "heating_timer": {
+        "name": "Délai d'arrêt du chauffage"
+      },
+      "open_window_temp_drop": {
+        "name": "Chute de température fenêtre ouverte"
+      },
+      "open_window_drop_time": {
+        "name": "Durée de chute fenêtre ouverte"
+      },
+      "max_room_temperature": {
+        "name": "Température ambiante maximale"
+      },
+      "temperature_offset": {
+        "name": "Décalage de température"
+      },
+      "humidity_offset": {
+        "name": "Décalage d'humidité"
+      }
+    },
+    "select": {
+      "mode": {
+        "name": "Mode",
+        "state": {
+          "off": "Arrêt",
+          "standby": "Veille",
+          "manual": "Manuel",
+          "pattern": "Motif",
+          "thermostat": "Thermostat"
+        }
+      },
+      "pattern": {
+        "name": "Motif de flamme",
+        "state": {
+          "constant": "Constant",
+          "campfire": "Feu de camp",
+          "eco": "Éco",
+          "relaxed": "Détendu",
+          "party": "Fête"
+        }
+      },
+      "heater": {
+        "name": "Chauffage",
+        "state": {
+          "off": "Arrêt",
+          "low": "Bas",
+          "high": "Élevé"
+        }
+      },
+      "mood_theme": {
+        "name": "Thème d'ambiance",
+        "state": {
+          "woud": "Forêt",
+          "kampvuur": "Feu de camp",
+          "strand": "Plage",
+          "relax": "Détente",
+          "kustlijn": "Littoral",
+          "woestijn": "Désert",
+          "party": "Fête",
+          "grafiti": "Graffiti",
+          "mindful": "Sérénité",
+          "theme_1": "Thème 1",
+          "theme_2": "Thème 2",
+          "theme_3": "Thème 3",
+          "theme_4": "Thème 4",
+          "theme_5": "Thème 5"
+        }
+      },
+      "remote_heat_level": {
+        "name": "Niveau de chauffage télécommande",
+        "state": {
+          "low": "Bas",
+          "high": "Élevé"
+        }
+      }
+    },
+    "sensor": {
+      "mode": {
+        "name": "Mode",
+        "state": {
+          "off": "Arrêt",
+          "standby": "Veille",
+          "manual": "Manuel",
+          "pattern": "Motif",
+          "thermostat": "Thermostat",
+          "simulate": "Simulation"
+        }
+      },
+      "running_mode": {
+        "name": "État du contrôleur",
+        "state": {
+          "not_supported": "Non pris en charge",
+          "run": "En marche",
+          "alarm": "Alarme",
+          "diagnose": "Diagnostic",
+          "sw_loading": "Mise à jour",
+          "test": "Test"
+        }
+      },
+      "flame_state": {
+        "name": "État de la flamme",
+        "state": {
+          "off": "Arrêt",
+          "standby": "Veille",
+          "starting": "Démarrage",
+          "on": "Allumé",
+          "stopping": "Arrêt en cours",
+          "flushing": "Rinçage",
+          "cool_down": "Refroidissement"
+        }
+      },
+      "temperature": {
+        "name": "Température"
+      },
+      "humidity": {
+        "name": "Humidité"
+      },
+      "pressure": {
+        "name": "Pression atmosphérique"
+      },
+      "air_quality": {
+        "name": "Qualité de l'air"
+      },
+      "maintenance_date": {
+        "name": "Prochain entretien"
+      },
+      "maintenance_hours": {
+        "name": "Heures d'entretien"
+      },
+      "active_errors": {
+        "name": "Erreurs actives"
+      }
+    },
+    "switch": {
+      "mood_light": {
+        "name": "Éclairage d'ambiance"
+      },
+      "thermostat_program": {
+        "name": "Programme thermostat"
+      },
+      "open_window_detection": {
+        "name": "Détection fenêtre ouverte"
+      },
+      "presence_detection": {
+        "name": "Détection de présence"
+      },
+      "ember_bed_follow": {
+        "name": "Lit de braises suit la flamme"
+      },
+      "heating_follows_flame": {
+        "name": "Chauffage suit la flamme"
+      },
+      "heating_auto_off": {
+        "name": "Arrêt automatique du chauffage"
+      },
+      "max_room_temperature_check": {
+        "name": "Limite de température ambiante"
+      },
+      "thermostat_allowed": {
+        "name": "Autoriser le thermostat"
+      },
+      "schedule_allowed": {
+        "name": "Autoriser le programme thermostat"
+      }
+    },
+    "text": {
+      "schedule_monday": {
+        "name": "Programme lundi"
+      },
+      "schedule_tuesday": {
+        "name": "Programme mardi"
+      },
+      "schedule_wednesday": {
+        "name": "Programme mercredi"
+      },
+      "schedule_thursday": {
+        "name": "Programme jeudi"
+      },
+      "schedule_friday": {
+        "name": "Programme vendredi"
+      },
+      "schedule_saturday": {
+        "name": "Programme samedi"
+      },
+      "schedule_sunday": {
+        "name": "Programme dimanche"
+      }
+    }
+  }
+}
