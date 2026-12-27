@@ -1,0 +1,308 @@
+{
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "user": {
+        "description": "Kies de haard om in te stellen.",
+        "data": {
+          "address": "Haard"
+        }
+      },
+      "confirm": {
+        "description": "Wil je {name} instellen? Sluit eerst de Faber-app op je telefoon."
+      },
+      "pair": {
+        "title": "Koppelen met de haard",
+        "description": "Zet {name} in Bluetooth-koppelmodus, sluit de Faber-app op je telefoon en klik op Verzenden."
+      }
+    },
+    "error": {
+      "cannot_connect": "Kon geen verbinding maken met de haard. Controleer of de haard binnen bereik is en de Faber-app is gesloten, en probeer het opnieuw.",
+      "not_in_pairing_mode": "De haard weigerde te koppelen. Zet de haard in koppelmodus en probeer het opnieuw."
+    },
+    "abort": {
+      "already_configured": "Deze haard is al ingesteld.",
+      "already_in_progress": "Het instellen van deze haard is al bezig.",
+      "no_devices_found": "Er is geen haard gevonden via Bluetooth.",
+      "reauth_successful": "De haard is opnieuw gekoppeld."
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "flame": {
+        "name": "Vlam"
+      },
+      "control_disabled": {
+        "name": "Afstandsbediening geblokkeerd"
+      },
+      "warning": {
+        "name": "Waarschuwing"
+      },
+      "no_start_warning": {
+        "name": "Startwaarschuwing"
+      },
+      "error": {
+        "name": "Storing"
+      },
+      "maintenance_expired": {
+        "name": "Onderhoud nodig"
+      }
+    },
+    "button": {
+      "reset": {
+        "name": "Resetten"
+      },
+      "sync_clock": {
+        "name": "Klok synchroniseren"
+      }
+    },
+    "climate": {
+      "fireplace": {
+        "state_attributes": {
+          "preset_mode": {
+            "state": {
+              "manual": "Handmatig",
+              "pattern": "Patroon",
+              "thermostat": "Thermostaat"
+            }
+          }
+        }
+      }
+    },
+    "light": {
+      "bottom_light": {
+        "name": "Onderverlichting"
+      },
+      "top_light": {
+        "name": "Bovenverlichting"
+      },
+      "ground_light": {
+        "name": "Bodemverlichting"
+      },
+      "aux_light": {
+        "name": "Extra verlichting"
+      },
+      "flame_light": {
+        "name": "Vlamverlichting"
+      }
+    },
+    "number": {
+      "flame_volume": {
+        "name": "Vlamhoogte"
+      },
+      "interaction_timeout": {
+        "name": "Uitschakeltijd zonder bediening"
+      },
+      "presence_timeout": {
+        "name": "Uitschakeltijd zonder aanwezigheid"
+      },
+      "mood_intensity": {
+        "name": "Sfeerintensiteit"
+      },
+      "audio_volume": {
+        "name": "Geluidsvolume"
+      },
+      "fog_height": {
+        "name": "Misthoogte"
+      },
+      "fog_balance": {
+        "name": "Mistbalans"
+      },
+      "ember_bed_intensity": {
+        "name": "Gloeibed-intensiteit"
+      },
+      "wood_glow_intensity": {
+        "name": "Houtgloed-intensiteit"
+      },
+      "water_hardness": {
+        "name": "Waterhardheid"
+      },
+      "heating_timer": {
+        "name": "Uitschakeltijd verwarming"
+      },
+      "open_window_temp_drop": {
+        "name": "Temperatuurdaling open raam"
+      },
+      "open_window_drop_time": {
+        "name": "Tijd temperatuurdaling open raam"
+      },
+      "max_room_temperature": {
+        "name": "Maximale kamertemperatuur"
+      },
+      "temperature_offset": {
+        "name": "Correctie kamertemperatuur"
+      },
+      "humidity_offset": {
+        "name": "Correctie luchtvochtigheid"
+      }
+    },
+    "select": {
+      "mode": {
+        "name": "Modus",
+        "state": {
+          "off": "Uit",
+          "standby": "Stand-by",
+          "manual": "Handmatig",
+          "pattern": "Patroon",
+          "thermostat": "Thermostaat"
+        }
+      },
+      "pattern": {
+        "name": "Vlampatroon",
+        "state": {
+          "constant": "Constant",
+          "campfire": "Kampvuur",
+          "eco": "Eco",
+          "relaxed": "Ontspannen",
+          "party": "Party"
+        }
+      },
+      "heater": {
+        "name": "Verwarming",
+        "state": {
+          "off": "Uit",
+          "low": "Min",
+          "high": "Max"
+        }
+      },
+      "mood_theme": {
+        "name": "Sfeerthema",
+        "state": {
+          "woud": "Woud",
+          "kampvuur": "Kampvuur",
+          "strand": "Strand",
+          "relax": "Relax",
+          "kustlijn": "Kustlijn",
+          "woestijn": "Woestijn",
+          "party": "Party",
+          "grafiti": "Grafiti",
+          "mindful": "Mindful",
+          "theme_1": "Thema 1",
+          "theme_2": "Thema 2",
+          "theme_3": "Thema 3",
+          "theme_4": "Thema 4",
+          "theme_5": "Thema 5"
+        }
+      },
+      "remote_heat_level": {
+        "name": "Verwarmingsniveau afstandsbediening",
+        "state": {
+          "low": "Min",
+          "high": "Max"
+        }
+      }
+    },
+    "sensor": {
+      "mode": {
+        "name": "Modus",
+        "state": {
+          "off": "Uit",
+          "standby": "Stand-by",
+          "manual": "Handmatig",
+          "pattern": "Patroon",
+          "thermostat": "Thermostaat",
+          "simulate": "Simulatie"
+        }
+      },
+      "running_mode": {
+        "name": "Besturingsstatus",
+        "state": {
+          "not_supported": "Niet ondersteund",
+          "run": "Actief",
+          "alarm": "Alarm",
+          "diagnose": "Diagnose",
+          "sw_loading": "Bijwerken",
+          "test": "Test"
+        }
+      },
+      "flame_state": {
+        "name": "Vlamstatus",
+        "state": {
+          "off": "Uit",
+          "standby": "Stand-by",
+          "starting": "Starten",
+          "on": "Brandend",
+          "stopping": "Stoppen",
+          "flushing": "Spoelen",
+          "cool_down": "Afkoelen"
+        }
+      },
+      "temperature": {
+        "name": "Temperatuur"
+      },
+      "humidity": {
+        "name": "Luchtvochtigheid"
+      },
+      "pressure": {
+        "name": "Luchtdruk"
+      },
+      "air_quality": {
+        "name": "Luchtkwaliteit"
+      },
+      "maintenance_date": {
+        "name": "Volgend onderhoud"
+      },
+      "maintenance_hours": {
+        "name": "Onderhoudsuren"
+      },
+      "active_errors": {
+        "name": "Actieve fouten"
+      }
+    },
+    "switch": {
+      "mood_light": {
+        "name": "Sfeerverlichting"
+      },
+      "thermostat_program": {
+        "name": "Thermostaatschema"
+      },
+      "open_window_detection": {
+        "name": "Openraamdetectie"
+      },
+      "presence_detection": {
+        "name": "Aanwezigheidsdetectie"
+      },
+      "ember_bed_follow": {
+        "name": "Gloeibed volgt vlam"
+      },
+      "heating_follows_flame": {
+        "name": "Verwarming volgt vlam"
+      },
+      "heating_auto_off": {
+        "name": "Verwarming automatisch uit"
+      },
+      "max_room_temperature_check": {
+        "name": "Kamertemperatuurlimiet"
+      },
+      "thermostat_allowed": {
+        "name": "Thermostaat toestaan"
+      },
+      "schedule_allowed": {
+        "name": "Thermostaatschema toestaan"
+      }
+    },
+    "text": {
+      "schedule_monday": {
+        "name": "Schema maandag"
+      },
+      "schedule_tuesday": {
+        "name": "Schema dinsdag"
+      },
+      "schedule_wednesday": {
+        "name": "Schema woensdag"
+      },
+      "schedule_thursday": {
+        "name": "Schema donderdag"
+      },
+      "schedule_friday": {
+        "name": "Schema vrijdag"
+      },
+      "schedule_saturday": {
+        "name": "Schema zaterdag"
+      },
+      "schedule_sunday": {
+        "name": "Schema zondag"
+      }
+    }
+  }
+}
