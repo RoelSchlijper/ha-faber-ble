@@ -1,0 +1,23 @@
+{
+  "domain": "faber_ble",
+  "name": "Faber Fireplace (Bluetooth)",
+  "bluetooth": [
+    {
+      "connectable": true,
+      "manufacturer_id": 30513
+    },
+    {
+      "connectable": true,
+      "service_uuid": "46610000-6265-5769-7454-726f6e696373"
+    }
+  ],
+  "codeowners": ["@RoelSchlijper"],
+  "config_flow": true,
+  "dependencies": ["bluetooth_adapters"],
+  "documentation": "https://github.com/RoelSchlijper/ha-faber-ble",
+  "integration_type": "device",
+  "iot_class": "local_polling",
+  "issue_tracker": "https://github.com/RoelSchlijper/ha-faber-ble/issues",
+  "requirements": [],
+  "version": "0.1.1"
+}

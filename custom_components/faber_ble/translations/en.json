@@ -1,0 +1,308 @@
+{
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "user": {
+        "description": "Choose the fireplace to set up.",
+        "data": {
+          "address": "Fireplace"
+        }
+      },
+      "confirm": {
+        "description": "Do you want to set up {name}? Close the Faber app on your phone first."
+      },
+      "pair": {
+        "title": "Pair with the fireplace",
+        "description": "Put {name} in Bluetooth pairing mode, close the Faber app on your phone, and then select Submit."
+      }
+    },
+    "error": {
+      "cannot_connect": "Could not connect to the fireplace. Make sure it is in range and the Faber app is closed, then try again.",
+      "not_in_pairing_mode": "The fireplace refused to pair. Put it in pairing mode and try again."
+    },
+    "abort": {
+      "already_configured": "This fireplace is already set up.",
+      "already_in_progress": "Setup for this fireplace is already in progress.",
+      "no_devices_found": "No fireplace was found over Bluetooth.",
+      "reauth_successful": "The fireplace is paired again."
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "flame": {
+        "name": "Flame"
+      },
+      "control_disabled": {
+        "name": "Remote control locked"
+      },
+      "warning": {
+        "name": "Warning"
+      },
+      "no_start_warning": {
+        "name": "No-start warning"
+      },
+      "error": {
+        "name": "Error"
+      },
+      "maintenance_expired": {
+        "name": "Maintenance due"
+      }
+    },
+    "button": {
+      "reset": {
+        "name": "Reset"
+      },
+      "sync_clock": {
+        "name": "Synchronize clock"
+      }
+    },
+    "climate": {
+      "fireplace": {
+        "state_attributes": {
+          "preset_mode": {
+            "state": {
+              "manual": "Manual",
+              "pattern": "Pattern",
+              "thermostat": "Thermostat"
+            }
+          }
+        }
+      }
+    },
+    "light": {
+      "bottom_light": {
+        "name": "Bottom light"
+      },
+      "top_light": {
+        "name": "Top light"
+      },
+      "ground_light": {
+        "name": "Ground light"
+      },
+      "aux_light": {
+        "name": "Aux light"
+      },
+      "flame_light": {
+        "name": "Flame light"
+      }
+    },
+    "number": {
+      "flame_volume": {
+        "name": "Flame height"
+      },
+      "interaction_timeout": {
+        "name": "Interaction timeout"
+      },
+      "presence_timeout": {
+        "name": "Presence timeout"
+      },
+      "mood_intensity": {
+        "name": "Mood intensity"
+      },
+      "audio_volume": {
+        "name": "Sound volume"
+      },
+      "fog_height": {
+        "name": "Fog height"
+      },
+      "fog_balance": {
+        "name": "Fog balance"
+      },
+      "ember_bed_intensity": {
+        "name": "Ember bed intensity"
+      },
+      "wood_glow_intensity": {
+        "name": "Wood glow intensity"
+      },
+      "water_hardness": {
+        "name": "Water hardness"
+      },
+      "heating_timer": {
+        "name": "Heating switch-off time"
+      },
+      "open_window_temp_drop": {
+        "name": "Open window temperature drop"
+      },
+      "open_window_drop_time": {
+        "name": "Open window drop time"
+      },
+      "max_room_temperature": {
+        "name": "Maximum room temperature"
+      },
+      "temperature_offset": {
+        "name": "Room temperature offset"
+      },
+      "humidity_offset": {
+        "name": "Humidity offset"
+      }
+    },
+    "select": {
+      "mode": {
+        "name": "Mode",
+        "state": {
+          "off": "Off",
+          "standby": "Standby",
+          "manual": "Manual",
+          "pattern": "Pattern",
+          "thermostat": "Thermostat"
+        }
+      },
+      "pattern": {
+        "name": "Flame pattern",
+        "state": {
+          "constant": "Constant",
+          "campfire": "Campfire",
+          "eco": "Eco",
+          "relaxed": "Relaxed",
+          "party": "Party"
+        }
+      },
+      "heater": {
+        "name": "Heating",
+        "state": {
+          "off": "Off",
+          "low": "Low",
+          "high": "High"
+        }
+      },
+      "mood_theme": {
+        "name": "Mood theme",
+        "state": {
+          "woud": "Woud",
+          "kampvuur": "Kampvuur",
+          "strand": "Strand",
+          "relax": "Relax",
+          "kustlijn": "Kustlijn",
+          "woestijn": "Woestijn",
+          "party": "Party",
+          "grafiti": "Grafiti",
+          "mindful": "Mindful",
+          "theme_1": "Theme 1",
+          "theme_2": "Theme 2",
+          "theme_3": "Theme 3",
+          "theme_4": "Theme 4",
+          "theme_5": "Theme 5"
+        }
+      },
+      "remote_heat_level": {
+        "name": "Remote control heating level",
+        "state": {
+          "low": "Low",
+          "high": "High"
+        }
+      }
+    },
+    "sensor": {
+      "mode": {
+        "name": "Mode",
+        "state": {
+          "off": "Off",
+          "standby": "Standby",
+          "manual": "Manual",
+          "pattern": "Pattern",
+          "thermostat": "Thermostat",
+          "simulate": "Simulate"
+        }
+      },
+      "running_mode": {
+        "name": "Controller state",
+        "state": {
+          "not_supported": "Not supported",
+          "run": "Running",
+          "alarm": "Alarm",
+          "diagnose": "Diagnose",
+          "sw_loading": "Updating",
+          "test": "Test"
+        }
+      },
+      "flame_state": {
+        "name": "Flame state",
+        "state": {
+          "off": "Off",
+          "standby": "Standby",
+          "starting": "Starting",
+          "on": "Burning",
+          "stopping": "Stopping",
+          "flushing": "Flushing",
+          "cool_down": "Cooling down"
+        }
+      },
+      "temperature": {
+        "name": "Temperature"
+      },
+      "humidity": {
+        "name": "Humidity"
+      },
+      "pressure": {
+        "name": "Air pressure"
+      },
+      "air_quality": {
+        "name": "Air quality"
+      },
+      "maintenance_date": {
+        "name": "Next maintenance"
+      },
+      "maintenance_hours": {
+        "name": "Maintenance hours"
+      },
+      "active_errors": {
+        "name": "Active errors"
+      }
+    },
+    "switch": {
+      "mood_light": {
+        "name": "Mood lighting"
+      },
+      "thermostat_program": {
+        "name": "Thermostat schedule"
+      },
+      "open_window_detection": {
+        "name": "Open window detection"
+      },
+      "presence_detection": {
+        "name": "Presence detection"
+      },
+      "ember_bed_follow": {
+        "name": "Ember bed follows flame"
+      },
+      "heating_follows_flame": {
+        "name": "Heating follows flame"
+      },
+      "heating_auto_off": {
+        "name": "Heating auto switch-off"
+      },
+      "max_room_temperature_check": {
+        "name": "Room temperature limit"
+      },
+      "thermostat_allowed": {
+        "name": "Allow thermostat"
+      },
+      "schedule_allowed": {
+        "name": "Allow thermostat schedule"
+      }
+    },
+    "text": {
+      "schedule_monday": {
+        "name": "Schedule Monday"
+      },
+      "schedule_tuesday": {
+        "name": "Schedule Tuesday"
+      },
+      "schedule_wednesday": {
+        "name": "Schedule Wednesday"
+      },
+      "schedule_thursday": {
+        "name": "Schedule Thursday"
+      },
+      "schedule_friday": {
+        "name": "Schedule Friday"
+      },
+      "schedule_saturday": {
+        "name": "Schedule Saturday"
+      },
+      "schedule_sunday": {
+        "name": "Schedule Sunday"
+      }
+    }
+  }
+}

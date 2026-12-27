@@ -1,0 +1,46 @@
+# Faber Fireplace (Bluetooth) for Home Assistant
+
+Local Bluetooth LE custom integration for Faber fireplaces using the ITC V3 (Honeywell / WiTronics GFP) controller, such as the **Faber e-MatriX** series (800 / 1050 / 1300).
+
+No cloud account or internet connection required — Home Assistant communicates directly with the fireplace over Bluetooth (including ESPHome Bluetooth proxies).
+
+## Features
+
+- **Power & mode control:** on/off switch, operating mode, climate/thermostat entity, electric heater stage (`off` / `low` / `high`), and flame height
+- **Mood lighting & effects:** mood lighting on/off, preset mood themes (`Woud`, `Kampvuur`, `Strand`, `Relax`, `Kustlijn`, `Woestijn`, `Party`, `Grafiti`, `Mindful`), overall mood intensity, per-zone RGB lights (bottom, top, ground, aux, flame), ember bed & wood glow intensity, and crackling sound volume
+- **Settings:** fog height & balance, heating follow/auto-off, open-window & presence detection, room temperature limit, sensor offsets, water hardness, weekly thermostat schedule, and clock sync
+- **Diagnostics:** flame state, controller state, room climate sensors (temperature, humidity, pressure, air quality where supported), error/warning flags, active error codes, maintenance status, and controller reset
+
+## Requirements
+
+- Home Assistant with a working Bluetooth adapter or [ESPHome Bluetooth Proxy](https://esphome.io/components/bluetooth_proxy.html) in range of the fireplace
+- **Close the official Faber app on your phone** — the fireplace only accepts one Bluetooth connection at a time
+
+## Installation
+
+### Via HACS (recommended)
+
+1. Open **HACS** in Home Assistant.
+2. Click the **⋮** menu in the top right → **Custom repositories**.
+3. Add `https://github.com/RoelSchlijper/ha-faber-ble` with category **Integration**.
+4. Search for **Faber Fireplace (Bluetooth)** and install it.
+5. Restart Home Assistant.
+
+### Manual
+
+1. Copy `custom_components/faber_ble` into your Home Assistant `config/custom_components/` directory.
+2. Restart Home Assistant.
+
+## Setup & Pairing
+
+1. Close the Faber app on your phone.
+2. Go to **Settings → Devices & services → Add integration** and search for **Faber Fireplace (Bluetooth)** (or accept the automatic Bluetooth discovery).
+3. Put the fireplace in **Bluetooth pairing mode** when prompted and submit.
+
+## Protocol Documentation
+
+Technical details of the reverse-engineered BLE protocol are documented in [`custom_components/faber_ble/PROTOCOL.md`](custom_components/faber_ble/PROTOCOL.md).
+
+## Disclaimer
+
+This is an unofficial community integration and is not affiliated with or endorsed by Glen Dimplex / Faber. Use at your own risk — this controls a real fireplace.

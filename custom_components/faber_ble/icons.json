@@ -1,0 +1,173 @@
+{
+  "entity": {
+    "binary_sensor": {
+      "flame": {
+        "default": "mdi:fire-off",
+        "state": {
+          "on": "mdi:fire"
+        }
+      }
+    },
+    "light": {
+      "bottom_light": {
+        "default": "mdi:led-strip-variant"
+      },
+      "top_light": {
+        "default": "mdi:led-strip-variant"
+      },
+      "ground_light": {
+        "default": "mdi:led-strip-variant"
+      },
+      "aux_light": {
+        "default": "mdi:led-strip-variant"
+      },
+      "flame_light": {
+        "default": "mdi:fire"
+      }
+    },
+    "number": {
+      "flame_volume": {
+        "default": "mdi:fire"
+      },
+      "interaction_timeout": {
+        "default": "mdi:timer-outline"
+      },
+      "presence_timeout": {
+        "default": "mdi:motion-sensor"
+      },
+      "mood_intensity": {
+        "default": "mdi:brightness-6"
+      },
+      "audio_volume": {
+        "default": "mdi:volume-high"
+      },
+      "fog_height": {
+        "default": "mdi:weather-fog"
+      },
+      "fog_balance": {
+        "default": "mdi:scale-balance"
+      },
+      "ember_bed_intensity": {
+        "default": "mdi:campfire"
+      },
+      "wood_glow_intensity": {
+        "default": "mdi:campfire"
+      },
+      "water_hardness": {
+        "default": "mdi:water-percent"
+      },
+      "heating_timer": {
+        "default": "mdi:radiator-off"
+      },
+      "open_window_temp_drop": {
+        "default": "mdi:thermometer-minus"
+      },
+      "open_window_drop_time": {
+        "default": "mdi:timer-outline"
+      },
+      "max_room_temperature": {
+        "default": "mdi:thermometer-high"
+      },
+      "temperature_offset": {
+        "default": "mdi:thermometer-plus"
+      },
+      "humidity_offset": {
+        "default": "mdi:water-plus-outline"
+      }
+    },
+    "select": {
+      "mode": {
+        "default": "mdi:fireplace"
+      },
+      "pattern": {
+        "default": "mdi:campfire"
+      },
+      "heater": {
+        "default": "mdi:radiator"
+      },
+      "mood_theme": {
+        "default": "mdi:theme-light-dark"
+      },
+      "remote_heat_level": {
+        "default": "mdi:remote"
+      }
+    },
+    "sensor": {
+      "mode": {
+        "default": "mdi:fireplace"
+      },
+      "flame_state": {
+        "default": "mdi:fire"
+      },
+      "active_errors": {
+        "default": "mdi:alert-circle-outline"
+      }
+    },
+    "switch": {
+      "mood_light": {
+        "default": "mdi:theme-light-dark"
+      },
+      "power": {
+        "default": "mdi:fireplace-off",
+        "state": {
+          "on": "mdi:fireplace"
+        }
+      },
+      "thermostat_program": {
+        "default": "mdi:calendar-clock"
+      },
+      "open_window_detection": {
+        "default": "mdi:window-open-variant"
+      },
+      "presence_detection": {
+        "default": "mdi:motion-sensor"
+      },
+      "ember_bed_follow": {
+        "default": "mdi:campfire"
+      },
+      "heating_follows_flame": {
+        "default": "mdi:radiator"
+      },
+      "heating_auto_off": {
+        "default": "mdi:radiator-off"
+      },
+      "max_room_temperature_check": {
+        "default": "mdi:thermometer-alert"
+      },
+      "thermostat_allowed": {
+        "default": "mdi:thermostat"
+      },
+      "schedule_allowed": {
+        "default": "mdi:calendar-check"
+      }
+    },
+    "button": {
+      "sync_clock": {
+        "default": "mdi:clock-check-outline"
+      }
+    },
+    "text": {
+      "schedule_monday": {
+        "default": "mdi:calendar-clock"
+      },
+      "schedule_tuesday": {
+        "default": "mdi:calendar-clock"
+      },
+      "schedule_wednesday": {
+        "default": "mdi:calendar-clock"
+      },
+      "schedule_thursday": {
+        "default": "mdi:calendar-clock"
+      },
+      "schedule_friday": {
+        "default": "mdi:calendar-clock"
+      },
+      "schedule_saturday": {
+        "default": "mdi:calendar-clock"
+      },
+      "schedule_sunday": {
+        "default": "mdi:calendar-clock"
+      }
+    }
+  }
+}
