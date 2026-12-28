@@ -75,7 +75,10 @@ class _CalmBleakClient(HaBleakClientWrapper):
         """Replace the timing that is set before and after connecting."""
         if self.is_connected:
             return
+        self.scanner_name = getattr(scanner, "name", None)
+        self.adapter_idx = scanner.adapter_idx
         if scanner.adapter_idx is None:
+            self.slow_timing_applied = False
             _LOGGER.warning(
                 "Cannot apply slow Bluetooth connection timing for %s on scanner %s "
                 "(e.g. ESPHome proxy); fast timing may lock up some fireplaces",
@@ -84,12 +87,14 @@ class _CalmBleakClient(HaBleakClientWrapper):
             )
             return
         if (mgmt_ctl := get_manager().get_bluez_mgmt_ctl()) is None:
+            self.slow_timing_applied = False
             _LOGGER.warning(
                 "BlueZ management control unavailable for %s; slow Bluetooth "
                 "connection timing could not be applied",
                 device.address,
             )
             return
+        self.slow_timing_applied = True
         random_address = device.details.get("props", {}).get("AddressType") == "random"
         mgmt_ctl.load_conn_params_explicit(
             scanner.adapter_idx,
@@ -115,6 +120,9 @@ class _Session:
         self._responses: asyncio.Queue[bytes] = asyncio.Queue()
         self._vcc_notifications: asyncio.Queue[bytes] = asyncio.Queue()
         self._events: dict[str, asyncio.Event] = {}
+        self.last_settle_field: str | None = None
+        self.last_settle_attempts: int | None = None
+        self.last_settle_confirmed: bool | None = None
         self._key = 0
         self._vcc_supported: set[int] = set()
         self._vcc_unsupported: set[int] = set()
@@ -392,11 +400,16 @@ class _Session:
         self, field: str, confirm: Callable[[Any], bool], *others: str
     ) -> protocol.FaberData:
         """Wait until a written field shows the change, then refresh the others."""
+        self.last_settle_field = field
+        self.last_settle_attempts = None
+        self.last_settle_confirmed = False
         event = self._event(field) if field in {"control", "flame_status"} else None
-        for _ in range(SETTLE_ATTEMPTS):
+        for attempt in range(SETTLE_ATTEMPTS):
+            self.last_settle_attempts = attempt + 1
             if self._data is not None:
                 cached = getattr(self._data, field)
                 if cached is not None and confirm(cached):
+                    self.last_settle_confirmed = True
                     break
             if event is not None:
                 if not event.is_set():
@@ -410,6 +423,7 @@ class _Session:
                 await asyncio.sleep(SETTLE_INTERVAL)
             value = getattr(await self.refresh(field), field)
             if value is None or confirm(value):
+                self.last_settle_confirmed = True
                 break
         else:
             _LOGGER.debug("The fireplace did not confirm the change of %s", field)
@@ -505,6 +519,10 @@ class FaberClient:
         self._on_data = on_data
         self._lock = asyncio.Lock()
         self._current: _Session | None = None
+        self._connect_count = 0
+        self._slow_timing_applied: bool | None = None
+        self._scanner_name: str | None = None
+        self._adapter_idx: int | None = None
 
     async def _connect(self) -> _Session:
         device = self._get_device()
@@ -528,6 +546,10 @@ class FaberClient:
         except BaseException:
             await client.disconnect()
             raise
+        self._connect_count += 1
+        self._slow_timing_applied = getattr(client, "slow_timing_applied", None)
+        self._scanner_name = getattr(client, "scanner_name", None)
+        self._adapter_idx = getattr(client, "adapter_idx", None)
         return session
 
     async def _close(self) -> None:
@@ -543,6 +565,25 @@ class FaberClient:
         """Close the connection, if there is one."""
         async with self._lock:
             await self._close()
+
+    def diagnostics_info(self) -> dict[str, Any]:
+        """Return connection diagnostics without any secret material."""
+        session = self._current
+        return {
+            "connected": bool(session is not None and session.is_connected),
+            "connect_count": self._connect_count,
+            "slow_timing_applied": self._slow_timing_applied,
+            "scanner_name": self._scanner_name,
+            "adapter_idx": self._adapter_idx,
+            "notifications_subscribed": bool(
+                session is not None and "control" in session._events
+            ),
+            "last_settle": {
+                "field": session.last_settle_field if session else None,
+                "attempts": session.last_settle_attempts if session else None,
+                "confirmed": session.last_settle_confirmed if session else None,
+            },
+        }
 
     @asynccontextmanager
     async def _session(self) -> AsyncIterator[_Session]:

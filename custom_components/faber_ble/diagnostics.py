@@ -34,8 +34,20 @@ async def async_get_config_entry_diagnostics(
     """Return diagnostics for a config entry."""
     coordinator = entry.runtime_data
     data = coordinator.data
+    last_success_time = getattr(coordinator, "last_update_success_time", None)
+    client_info = getattr(coordinator._client, "diagnostics_info", lambda: {})()
     return {
         "entry": async_redact_data(entry.as_dict(), TO_REDACT),
         "last_update_success": coordinator.last_update_success,
+        "last_update_success_time": (
+            last_success_time.isoformat() if last_success_time is not None else None
+        ),
+        "poll": {
+            "count": getattr(coordinator, "_poll_count", None),
+            "last_duration_seconds": getattr(
+                coordinator, "_last_poll_duration_seconds", None
+            ),
+        },
+        "client": client_info,
         "data": _serialize(asdict(data)) if data is not None else None,
     }

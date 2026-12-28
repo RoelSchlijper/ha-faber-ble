@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Awaitable, Callable
 from datetime import timedelta
 import logging
+import time
 
 from homeassistant.components import bluetooth
 from homeassistant.config_entries import ConfigEntry
@@ -52,6 +53,7 @@ class FaberCoordinator(DataUpdateCoordinator[FaberData]):
             update_interval=timedelta(seconds=scan_interval),
         )
         self._poll_count = 0
+        self._last_poll_duration_seconds: float | None = None
         self.address: str = entry.data[CONF_ADDRESS]
         # The fireplace cannot report zone colors, so remember what was sent.
         self.zone_colors: dict[str, tuple[int, int, int]] = {}
@@ -107,6 +109,7 @@ class FaberCoordinator(DataUpdateCoordinator[FaberData]):
 
     async def _async_update_data(self) -> FaberData:
         self._poll_count += 1
+        started = time.monotonic()
         try:
             if self.data is None or self._poll_count % FULL_POLL_EVERY == 0:
                 return await self._client.async_get_data()
@@ -115,6 +118,8 @@ class FaberCoordinator(DataUpdateCoordinator[FaberData]):
             raise ConfigEntryAuthFailed(str(err)) from err
         except FaberError as err:
             raise UpdateFailed(f"Error reading the fireplace: {err}") from err
+        finally:
+            self._last_poll_duration_seconds = time.monotonic() - started
 
     def _async_apply(self, data: FaberData) -> None:
         """Publish the state after a command without postponing the next poll.

@@ -144,6 +144,8 @@ class TestClient(unittest.IsolatedAsyncioTestCase):
         self.session.delay = 100
         data = await self.client.async_set_power(True)
         self.assertFalse(data.control.is_on)
+        self.assertEqual(self.session.last_settle_field, "control")
+        self.assertFalse(self.session.last_settle_confirmed)
 
     async def test_flame_height_from_off_switches_to_manual_first(self) -> None:
         await self.client.async_get_data()
