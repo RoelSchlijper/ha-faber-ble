@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Awaitable
+from collections.abc import Awaitable, Callable
 from datetime import timedelta
 import logging
 
@@ -64,9 +64,44 @@ class FaberCoordinator(DataUpdateCoordinator[FaberData]):
             ),
             on_data=self._async_apply,
         )
+        self._bluetooth_unavailable = False
+        self._unregister_bluetooth_callback = self._async_register_bluetooth_callback()
+
+    def _async_register_bluetooth_callback(self) -> Callable[[], None] | None:
+        """Refresh promptly when the fireplace becomes available again."""
+        register = getattr(bluetooth, "async_register_callback", None)
+        if register is None:
+            return None
+
+        def _callback(_service_info: object, change: object) -> None:
+            self._async_on_bluetooth_change(change)
+
+        try:
+            return register(
+                self.hass, _callback, {"address": self.address, "connectable": True}
+            )
+        except Exception as err:  # noqa: BLE001 - polling remains the fallback
+            _LOGGER.debug("Could not register Bluetooth availability callback: %s", err)
+            return None
+
+    def _async_on_bluetooth_change(self, change: object) -> None:
+        name = getattr(change, "name", str(change)).upper().rsplit(".", 1)[-1]
+        if name == "UNAVAILABLE":
+            self._bluetooth_unavailable = True
+            return
+        if name != "AVAILABLE":
+            return
+        if not self._bluetooth_unavailable and self.last_update_success:
+            return
+        self._bluetooth_unavailable = False
+        _LOGGER.debug("Fireplace is available again; refreshing")
+        self.hass.async_create_task(self.async_request_refresh())
 
     async def async_shutdown(self) -> None:
         """Stop polling and release the Bluetooth connection."""
+        if self._unregister_bluetooth_callback is not None:
+            self._unregister_bluetooth_callback()
+            self._unregister_bluetooth_callback = None
         await super().async_shutdown()
         await self._client.async_disconnect()
 
