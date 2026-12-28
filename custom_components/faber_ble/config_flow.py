@@ -21,6 +21,7 @@ from homeassistant.config_entries import (
     OptionsFlow,
 )
 from homeassistant.const import CONF_ADDRESS, CONF_SCAN_INTERVAL
+from homeassistant.core import callback
 
 from .client import FaberClient, FaberConnectionError, FaberNotPairedError
 from .const import (
@@ -186,9 +187,11 @@ class FaberConfigFlow(ConfigFlow, domain=DOMAIN):
         self._name = self._get_reauth_entry().title
         return await self.async_step_pair()
 
-    def async_get_options_flow(self, config_entry: ConfigEntry) -> OptionsFlow:
+    @staticmethod
+    @callback
+    def async_get_options_flow(config_entry: ConfigEntry) -> OptionsFlow:
         """Return the options flow for this integration."""
-        return FaberOptionsFlow(config_entry)
+        return FaberOptionsFlow()
 
     def _finish(self, app_id: str, secret: str) -> ConfigFlowResult:
         data = {
@@ -206,15 +209,6 @@ class FaberConfigFlow(ConfigFlow, domain=DOMAIN):
 class FaberOptionsFlow(OptionsFlow):
     """Options flow for the Faber fireplace integration."""
 
-    def __init__(self, config_entry: ConfigEntry | None = None) -> None:
-        """Initialize the options flow."""
-        super().__init__()
-        self._given_config_entry = config_entry
-
-    @property
-    def _current_entry(self) -> ConfigEntry | None:
-        return getattr(self, "_config_entry", None) or self._given_config_entry
-
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
@@ -224,12 +218,9 @@ class FaberOptionsFlow(OptionsFlow):
                 title="",
                 data={CONF_SCAN_INTERVAL: int(user_input[CONF_SCAN_INTERVAL])},
             )
-        current = DEFAULT_SCAN_INTERVAL
-        if (entry := self._current_entry) is not None:
-            try:
-                current = int(entry.options.get(CONF_SCAN_INTERVAL, current))
-            except (TypeError, ValueError):
-                current = DEFAULT_SCAN_INTERVAL
+        current = self.config_entry.options.get(
+            CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL
+        )
         return self.async_show_form(
             step_id="init",
             data_schema=vol.Schema(
