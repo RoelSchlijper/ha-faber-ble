@@ -61,6 +61,16 @@ class FaberCoordinator(DataUpdateCoordinator[FaberData]):
         except FaberError as err:
             raise UpdateFailed(f"Error reading the fireplace: {err}") from err
 
+    def _async_apply(self, data: FaberData) -> None:
+        """Publish the state after a command without postponing the next poll.
+
+        Commands only refresh what they change. async_set_updated_data would
+        restart the poll timer, so frequent commands could delay the full read.
+        """
+        self.data = data
+        self.last_update_success = True
+        self.async_update_listeners()
+
     async def _async_command(
         self, action: Awaitable[FaberData], error_prefix: str
     ) -> None:
@@ -69,7 +79,7 @@ class FaberCoordinator(DataUpdateCoordinator[FaberData]):
             data = await action
         except FaberError as err:
             raise HomeAssistantError(f"{error_prefix}: {err}") from err
-        self.async_set_updated_data(data)
+        self._async_apply(data)
 
     async def async_set_power(self, on: bool) -> None:
         """Switch the fireplace on or off."""
@@ -179,7 +189,7 @@ class FaberCoordinator(DataUpdateCoordinator[FaberData]):
             raise HomeAssistantError(f"Error setting zone light: {err}") from err
         if colors is not None:
             self.zone_colors = colors
-        self.async_set_updated_data(data)
+        self._async_apply(data)
 
     async def async_set_fp_setting(self, name: str, value: int) -> None:
         """Change one of the electric fireplace settings."""

@@ -5,10 +5,11 @@ from __future__ import annotations
 import asyncio
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
+from dataclasses import replace
 from datetime import datetime
 import logging
 import secrets
-from typing import TypeVar
+from typing import Any, TypeVar
 
 from bleak.backends.characteristic import BleakGATTCharacteristic
 from bleak.backends.device import BLEDevice
@@ -22,7 +23,11 @@ _LOGGER = logging.getLogger(__name__)
 _T = TypeVar("_T")
 
 RESPONSE_TIMEOUT = 6
-SETTLE_TIME = 1
+# After a write, read back until the fireplace reports the change (at most 1.5 s
+# of waiting). A reset cannot be confirmed that way and gets a fixed pause.
+SETTLE_INTERVAL = 0.3
+SETTLE_ATTEMPTS = 5
+RESET_SETTLE_TIME = 1
 
 # Connection timing: 30-50 ms interval (1.25 ms units), 5 s timeout (10 ms units).
 MIN_INTERVAL = 24
@@ -45,6 +50,15 @@ class FaberNotPairedError(FaberError):
 
 class FaberControlDisabledError(FaberError):
     """The fireplace currently refuses to be controlled."""
+
+
+def _matches(state: object, expected: dict[str, Any]) -> bool:
+    """Return True when the state has all expected values (None = not requested)."""
+    return all(
+        value is None
+        or ((actual := getattr(state, name)) is not None and abs(actual - value) < 0.01)
+        for name, value in expected.items()
+    )
 
 
 class _CalmBleakClient(HaBleakClientWrapper):
@@ -99,6 +113,8 @@ class _Session:
         self._vcc_supported: set[int] = set()
         self._vcc_unsupported: set[int] = set()
         self._firmware: int | None = None
+        self._beleving_config: protocol.BelevingConfigState | None = None
+        self._data: protocol.FaberData | None = None
         self.paired = False
 
     def _on_notify(self, _char: BleakGATTCharacteristic, data: bytearray) -> None:
@@ -226,76 +242,86 @@ class _Session:
             await self.vcc_request(protocol.CMD_FPCONFIG_SETTING, bytes(16))
         )
 
+    async def _read_global_setting(
+        self, effect: protocol.EffectControlState | None
+    ) -> protocol.GlobalSettingState | None:
+        if effect is None or not effect.has_beleving_hardware:
+            return None
+        return await self._vcc_optional(
+            protocol.CMD_BELEVING_GLOBALSETTING,
+            bytes(16),
+            protocol.parse_global_setting,
+        )
+
+    async def _read_fog_balance(
+        self, fp_config: protocol.FpConfigState | None
+    ) -> int | None:
+        if fp_config is None:
+            return None
+        master = await self._read_transducer(protocol.TRANSDUCER_MASTER)
+        slave = await self._read_transducer(protocol.TRANSDUCER_SLAVE)
+        if master is None or slave is None:
+            return None
+        return protocol.decode_fog_balance(master, slave)
+
+    async def _read_field(self, field: str, data: protocol.FaberData) -> Any:
+        """Read one field of FaberData; data holds the fields read before it."""
+        if field == "control":
+            return await self.read_state()
+        if field == "global_setting":
+            return await self._read_global_setting(data.effect)
+        if field == "fp_config":
+            return await self._vcc_optional(
+                protocol.CMD_FPCONFIG_SETTING, bytes(16), protocol.parse_fp_config
+            )
+        if field == "fog_balance":
+            return await self._read_fog_balance(data.fp_config)
+        # The model and firmware cannot change while connected.
+        if field == "beleving_config":
+            if self._beleving_config is None:
+                self._beleving_config = await self._vcc_optional(
+                    protocol.CMD_BELEVING_CONFIG,
+                    bytes(5),
+                    protocol.parse_beleving_config,
+                )
+            return self._beleving_config
+        if field == "firmware":
+            if self._firmware is None:
+                self._firmware = await self._read_optional(
+                    protocol.CHAR_IDENTIFICATION, protocol.parse_firmware
+                )
+            return self._firmware
+        return await self._read_optional(*_OPTIONAL_READS[field])
+
     async def read_all(self) -> protocol.FaberData:
         """Read control state and all optional characteristics."""
-        control = await self.read_state()
-        flame_status = await self._read_optional(
-            protocol.CHAR_FLAME_STATUS, protocol.parse_flame_status
-        )
-        climate = await self._read_optional(
-            protocol.CHAR_CLIMATE, protocol.parse_climate
-        )
-        maintenance = await self._read_optional(
-            protocol.CHAR_MAINTENANCE, protocol.parse_maintenance
-        )
-        energy_saving = await self._read_optional(
-            protocol.CHAR_ENERGY_SAVING, protocol.parse_energy_saving
-        )
-        errors = await self._read_optional(
-            protocol.CHAR_ERRORS, protocol.parse_errors
-        )
-        effect = await self._read_optional(
-            protocol.CHAR_EFFECT_CONTROL, protocol.parse_effect_control
-        )
-        beleving_config = await self._vcc_optional(
-            protocol.CMD_BELEVING_CONFIG, bytes(5), protocol.parse_beleving_config
-        )
-        global_setting = None
-        if effect is not None and effect.has_beleving_hardware:
-            global_setting = await self._vcc_optional(
-                protocol.CMD_BELEVING_GLOBALSETTING,
-                bytes(16),
-                protocol.parse_global_setting,
-            )
-        fp_config = await self._vcc_optional(
-            protocol.CMD_FPCONFIG_SETTING, bytes(16), protocol.parse_fp_config
-        )
-        fog_balance = None
-        if fp_config is not None:
-            master = await self._read_transducer(protocol.TRANSDUCER_MASTER)
-            slave = await self._read_transducer(protocol.TRANSDUCER_SLAVE)
-            if master is not None and slave is not None:
-                fog_balance = protocol.decode_fog_balance(master, slave)
-        if self._firmware is None:
-            self._firmware = await self._read_optional(
-                protocol.CHAR_IDENTIFICATION, protocol.parse_firmware
-            )
-        room_limit = await self._read_optional(
-            protocol.CHAR_ROOM_LIMIT, protocol.parse_room_limit
-        )
-        calibration = await self._read_optional(
-            protocol.CHAR_CALIBRATION, protocol.parse_calibration
-        )
-        schedule = await self._read_optional(
-            protocol.CHAR_SCHEDULE, protocol.parse_schedule
-        )
-        return protocol.FaberData(
-            control=control,
-            flame_status=flame_status,
-            climate=climate,
-            maintenance=maintenance,
-            energy_saving=energy_saving,
-            errors=errors,
-            effect=effect,
-            beleving_config=beleving_config,
-            global_setting=global_setting,
-            fp_config=fp_config,
-            fog_balance=fog_balance,
-            firmware=self._firmware,
-            room_limit=room_limit,
-            calibration=calibration,
-            schedule=schedule,
-        )
+        data = protocol.FaberData(control=await self.read_state())
+        for field in _OPTIONAL_FIELDS:
+            data = replace(data, **{field: await self._read_field(field, data)})
+        self._data = data
+        return data
+
+    async def refresh(self, *fields: str) -> protocol.FaberData:
+        """Read only these fields again; the others keep their last known value."""
+        if self._data is None:
+            return await self.read_all()
+        for field in fields:
+            value = await self._read_field(field, self._data)
+            self._data = replace(self._data, **{field: value})
+        return self._data
+
+    async def settle(
+        self, field: str, confirm: Callable[[Any], bool], *others: str
+    ) -> protocol.FaberData:
+        """Wait until a written field shows the change, then refresh the others."""
+        for _ in range(SETTLE_ATTEMPTS):
+            await asyncio.sleep(SETTLE_INTERVAL)
+            value = getattr(await self.refresh(field), field)
+            if value is None or confirm(value):
+                break
+        else:
+            _LOGGER.debug("The fireplace did not confirm the change of %s", field)
+        return await self.refresh(*others)
 
     async def read(self, char_uuid: str, parser: Callable[[bytes], _T]) -> _T:
         """Read and decode a characteristic."""
@@ -328,6 +354,36 @@ class _Session:
     async def write_effect_control(self, command: bytes) -> None:
         """Write the effect control characteristic (0801)."""
         await self._write_encrypted(protocol.CHAR_EFFECT_CONTROL, command)
+
+
+# Fields of FaberData in reading order; some depend on the ones before them.
+_OPTIONAL_FIELDS = (
+    "flame_status",
+    "climate",
+    "maintenance",
+    "energy_saving",
+    "errors",
+    "effect",
+    "beleving_config",
+    "global_setting",
+    "fp_config",
+    "fog_balance",
+    "firmware",
+    "room_limit",
+    "calibration",
+    "schedule",
+)
+_OPTIONAL_READS: dict[str, tuple[str, Callable[[bytes], Any]]] = {
+    "flame_status": (protocol.CHAR_FLAME_STATUS, protocol.parse_flame_status),
+    "climate": (protocol.CHAR_CLIMATE, protocol.parse_climate),
+    "maintenance": (protocol.CHAR_MAINTENANCE, protocol.parse_maintenance),
+    "energy_saving": (protocol.CHAR_ENERGY_SAVING, protocol.parse_energy_saving),
+    "errors": (protocol.CHAR_ERRORS, protocol.parse_errors),
+    "effect": (protocol.CHAR_EFFECT_CONTROL, protocol.parse_effect_control),
+    "room_limit": (protocol.CHAR_ROOM_LIMIT, protocol.parse_room_limit),
+    "calibration": (protocol.CHAR_CALIBRATION, protocol.parse_calibration),
+    "schedule": (protocol.CHAR_SCHEDULE, protocol.parse_schedule),
+}
 
 
 class FaberClient:
@@ -436,14 +492,25 @@ class FaberClient:
                 # The flame height and heater stage are written together, but are
                 # only readable in manual mode. Switch first, then change one.
                 await session.write_control(protocol.power_command(current, True))
-                await asyncio.sleep(SETTLE_TIME)
-                current = await session.read_state()
+                data = await session.settle(
+                    "control", lambda state: state.mode == protocol.MODE_MANUAL
+                )
+                current = data.control
                 if current.mode != protocol.MODE_MANUAL:
                     raise FaberError("fireplace did not switch to manual mode")
             command = protocol.build_control_command(current, **kwargs)  # type: ignore[arg-type]
             await session.write_control(command)
-            await asyncio.sleep(SETTLE_TIME)
-            data = await session.read_all()
+            if kwargs.get("mode") == protocol.MODE_RESET:
+                await asyncio.sleep(RESET_SETTLE_TIME)
+                data = await session.read_all()
+            else:
+                # Starting, stopping or changing mode can also switch the mood.
+                data = await session.settle(
+                    "control",
+                    lambda state: _matches(state, kwargs),
+                    "flame_status",
+                    "effect",
+                )
             _LOGGER.debug(
                 "Control updated (%s), fireplace reports %s",
                 kwargs,
@@ -458,10 +525,11 @@ class FaberClient:
             if current.control_disabled:
                 raise FaberControlDisabledError("fireplace has disabled remote control")
             if current.is_on == on:
-                return await session.read_all()
+                return await session.refresh("control", "flame_status")
             await session.write_control(protocol.power_command(current, on))
-            await asyncio.sleep(SETTLE_TIME)
-            data = await session.read_all()
+            data = await session.settle(
+                "control", lambda state: state.is_on == on, "flame_status", "effect"
+            )
             _LOGGER.debug(
                 "Power %s, fireplace reports %s", on, data.control.raw.hex(" ")
             )
@@ -473,14 +541,15 @@ class FaberClient:
             current = await session.read_energy_saving()
             command = protocol.energy_saving_command(current, **kwargs)  # type: ignore[arg-type]
             await session.write_energy_saving(command)
-            await asyncio.sleep(SETTLE_TIME)
-            return await session.read_all()
+            return await session.settle(
+                "energy_saving", lambda state: _matches(state, kwargs)
+            )
 
     async def async_set_heater(self, level: int) -> protocol.FaberData:
         """Set the electric heater stage (0=uit, 1=min, 2=max) in manual mode."""
         if level == protocol.HEATER_LEVELS["off"]:
             async with self._paired_session() as session:
-                data = await session.read_all()
+                data = await session.refresh("control")
             if not data.control.is_on:
                 return data  # already off; do not start the fire
         return await self.async_update_control(
@@ -493,8 +562,13 @@ class FaberClient:
             current = await session.read_effect_control()
             command = protocol.build_effect_control_command(current.raw, **kwargs)  # type: ignore[arg-type]
             await session.write_effect_control(command)
-            await asyncio.sleep(SETTLE_TIME)
-            return await session.read_all()
+            expected = dict(kwargs)
+            if "enabled" in expected:
+                expected["mood_enabled"] = expected.pop("enabled")
+            # A theme can bring its own zone intensities.
+            return await session.settle(
+                "effect", lambda state: _matches(state, expected), "global_setting"
+            )
 
     async def async_update_global_setting(
         self, field: str, value: int
@@ -505,8 +579,9 @@ class FaberClient:
                 protocol.CMD_BELEVING_GLOBALSETTING,
                 protocol.build_global_setting_command(field, value),
             )
-            await asyncio.sleep(SETTLE_TIME)
-            return await session.read_all()
+            return await session.settle(
+                "global_setting", lambda state: _matches(state, {field: value})
+            )
 
     async def async_set_zone_light(
         self,
@@ -541,8 +616,20 @@ class FaberClient:
                 await session.write_effect_control(
                     protocol.build_effect_control_command(current.raw, enabled=True)
                 )
-            await asyncio.sleep(SETTLE_TIME)
-            return await session.read_all()
+            if colors:
+                return await session.settle(
+                    "effect",
+                    lambda state: state.mood_enabled
+                    and state.mood_id == self._custom_mood_id,
+                    "global_setting",
+                )
+            if field is not None:
+                return await session.settle(
+                    "global_setting",
+                    lambda state: _matches(state, {field: brightness_pct}),
+                    "effect",
+                )
+            return await session.refresh("effect")
 
     async def async_set_fp_setting(self, name: str, value: int) -> protocol.FaberData:
         """Change one of the electric fireplace settings in FP_SETTINGS."""
@@ -551,8 +638,9 @@ class FaberClient:
                 protocol.CMD_FPCONFIG_SETTING,
                 protocol.build_fp_setting_command(name, value),
             )
-            await asyncio.sleep(SETTLE_TIME)
-            return await session.read_all()
+            return await session.settle(
+                "fp_config", lambda state: _matches(state, {name: value})
+            )
 
     async def async_update_room_limit(self, **kwargs: object) -> protocol.FaberData:
         """Update the maximum room temperature (0703)."""
@@ -564,8 +652,9 @@ class FaberClient:
                 protocol.CHAR_ROOM_LIMIT,
                 protocol.room_limit_command(current, **kwargs),  # type: ignore[arg-type]
             )
-            await asyncio.sleep(SETTLE_TIME)
-            return await session.read_all()
+            return await session.settle(
+                "room_limit", lambda state: _matches(state, kwargs)
+            )
 
     async def async_update_calibration(self, **kwargs: object) -> protocol.FaberData:
         """Update the room sensor offsets (0702)."""
@@ -577,8 +666,9 @@ class FaberClient:
                 protocol.CHAR_CALIBRATION,
                 protocol.calibration_command(current, **kwargs),  # type: ignore[arg-type]
             )
-            await asyncio.sleep(SETTLE_TIME)
-            return await session.read_all()
+            return await session.settle(
+                "calibration", lambda state: _matches(state, kwargs)
+            )
 
     async def async_set_thermostat_allowed(self, allowed: bool) -> protocol.FaberData:
         """Release or block thermostat mode; blocking also blocks the schedule."""
@@ -591,8 +681,11 @@ class FaberClient:
                     protocol.CHAR_SCHEDULE,
                     protocol.schedule_command(current, privilege=int(allowed)),
                 )
-                await asyncio.sleep(SETTLE_TIME)
-            return await session.read_all()
+                # Blocking it can also end the current mode.
+                return await session.settle(
+                    "schedule", lambda state: state.thermostat_allowed == allowed, "control"
+                )
+            return await session.refresh("schedule")
 
     async def async_set_schedule_allowed(self, allowed: bool) -> protocol.FaberData:
         """Release or block the weekly schedule."""
@@ -607,8 +700,11 @@ class FaberClient:
                     protocol.CHAR_SCHEDULE,
                     protocol.schedule_command(current, privilege=2 if allowed else 1),
                 )
-                await asyncio.sleep(SETTLE_TIME)
-            return await session.read_all()
+                # Blocking it can also end the current mode.
+                return await session.settle(
+                    "schedule", lambda state: state.schedule_allowed == allowed, "control"
+                )
+            return await session.refresh("schedule")
 
     async def async_set_schedule_day(self, day: int, points: bytes) -> protocol.FaberData:
         """Replace the schedule of one day (0 = Sunday)."""
@@ -620,22 +716,23 @@ class FaberClient:
                 protocol.CHAR_SCHEDULE,
                 protocol.schedule_command(current, day=day, points=points),
             )
-            await asyncio.sleep(SETTLE_TIME)
-            return await session.read_all()
+            expected = protocol.schedule_command(current, day=day, points=points)[4:]
+            return await session.settle(
+                "schedule", lambda state: state.raw[4:] == expected
+            )
 
     async def async_set_clock(self, now: datetime) -> protocol.FaberData:
         """Set the clock that the weekly schedule runs on."""
         async with self._paired_session() as session:
             await session.write(protocol.CHAR_CLOCK, protocol.clock_command(now))
-            return await session.read_all()
+            return await session.refresh()
 
     async def async_set_fog_balance(self, value: int) -> protocol.FaberData:
         """Set the fog balance (Mist balans, -50..50)."""
         async with self._paired_session() as session:
             for command in protocol.build_fog_balance_commands(value):
                 await session.vcc_request(protocol.CMD_FPCONFIG_TRANSDUCER, command)
-            await asyncio.sleep(SETTLE_TIME)
-            return await session.read_all()
+            return await session.settle("fog_balance", lambda state: state == value)
 
     async def async_set_rc_heat(self, level: int) -> protocol.FaberData:
         """Set the heating level used by the remote control (1=low, 2=high)."""
@@ -645,8 +742,9 @@ class FaberClient:
                 protocol.CMD_FPCONFIG_SETTING,
                 protocol.build_rc_heat_command(current, level),
             )
-            await asyncio.sleep(SETTLE_TIME)
-            return await session.read_all()
+            return await session.settle(
+                "fp_config", lambda state: state.rc_heat_high == (level == 2)
+            )
 
     async def async_pair(self) -> str:
         """Enroll this client; the fireplace must be in pairing mode."""
