@@ -37,11 +37,9 @@
     }
   },
   "issues": {
-    "issue": {
-      "unsafe_connection_timing": {
-        "title": "Bluetooth connection timing not applied",
-        "description": "Slow Bluetooth connection timing could not be applied for this fireplace on scanner {scanner}. Fast timing may cause some fireplaces to stop responding until power-cycled. A local Bluetooth adapter is recommended."
-      }
+    "unsafe_connection_timing": {
+      "title": "Bluetooth connection timing not applied",
+      "description": "Slow Bluetooth connection timing could not be applied for this fireplace on scanner {scanner}. Fast timing may cause some fireplaces to stop responding until power-cycled. A local Bluetooth adapter is recommended."
     }
   },
   "entity": {

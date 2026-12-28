@@ -37,11 +37,9 @@
     }
   },
   "issues": {
-    "issue": {
-      "unsafe_connection_timing": {
-        "title": "Bluetooth-verbindingstiming niet toegepast",
-        "description": "De trage Bluetooth-verbindingstiming kon voor deze haard niet worden toegepast op scanner {scanner}. Snelle timing kan ervoor zorgen dat sommige haarden niet meer reageren tot de stroom wordt uitgeschakeld. Een lokale Bluetooth-adapter wordt aanbevolen."
-      }
+    "unsafe_connection_timing": {
+      "title": "Bluetooth-verbindingstiming niet toegepast",
+      "description": "De trage Bluetooth-verbindingstiming kon voor deze haard niet worden toegepast op scanner {scanner}. Snelle timing kan ervoor zorgen dat sommige haarden niet meer reageren tot de stroom wordt uitgeschakeld. Een lokale Bluetooth-adapter wordt aanbevolen."
     }
   },
   "entity": {

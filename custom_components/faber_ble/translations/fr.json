@@ -37,11 +37,9 @@
     }
   },
   "issues": {
-    "issue": {
-      "unsafe_connection_timing": {
-        "title": "Délai de connexion Bluetooth non appliqué",
-        "description": "Le délai de connexion Bluetooth lent n'a pas pu être appliqué pour cette cheminée sur le scanner {scanner}. Un délai rapide peut empêcher certaines cheminées de répondre jusqu'à une coupure de courant. Un adaptateur Bluetooth local est recommandé."
-      }
+    "unsafe_connection_timing": {
+      "title": "Délai de connexion Bluetooth non appliqué",
+      "description": "Le délai de connexion Bluetooth lent n'a pas pu être appliqué pour cette cheminée sur le scanner {scanner}. Un délai rapide peut empêcher certaines cheminées de répondre jusqu'à une coupure de courant. Un adaptateur Bluetooth local est recommandé."
     }
   },
   "entity": {
