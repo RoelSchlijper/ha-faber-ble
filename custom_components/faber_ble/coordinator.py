@@ -149,6 +149,7 @@ class FaberCoordinator(DataUpdateCoordinator[FaberData]):
             else:
                 data = await self._client.async_refresh_fields(*FAST_POLL_FIELDS)
             self._sync_timing_issue()
+            self.last_update_success_time = dt_util.utcnow()
             return data
         except FaberNotPairedError as err:
             raise ConfigEntryAuthFailed(str(err)) from err

@@ -18,6 +18,7 @@ from custom_components.faber_ble.const import (
     CONF_CONTROL_SECRET,
     DOMAIN,
 )
+from custom_components.faber_ble.diagnostics import async_get_config_entry_diagnostics
 from custom_components.faber_ble.protocol import FaberData, parse_control
 
 ADDRESS = "AA:BB:CC:DD:EE:FF"
@@ -146,3 +147,26 @@ async def test_refreshes_once_when_fireplace_returns(hass) -> None:
     assert await hass.config_entries.async_unload(entry.entry_id)
     register.return_value.assert_called_once()
     track.return_value.assert_called_once()
+
+
+async def test_diagnostics_redacts_unique_id_and_records_poll_time(hass) -> None:
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="Faber Fireplace",
+        unique_id=ADDRESS,
+        data={
+            CONF_ADDRESS: ADDRESS,
+            CONF_APP_ID: "00" * 16,
+            CONF_CONTROL_SECRET: "00" * 8,
+        },
+    )
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    diagnostics = await async_get_config_entry_diagnostics(hass, entry)
+    assert diagnostics["last_update_success"] is True
+    assert diagnostics["last_update_success_time"] is not None
+    assert diagnostics["entry"]["unique_id"] == "**REDACTED**"
+    assert diagnostics["entry"]["data"][CONF_ADDRESS] == "**REDACTED**"
+

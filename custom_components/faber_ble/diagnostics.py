@@ -12,7 +12,7 @@ from homeassistant.core import HomeAssistant
 from .const import CONF_APP_ID, CONF_CONTROL_SECRET
 from .coordinator import FaberConfigEntry
 
-TO_REDACT = {CONF_ADDRESS, CONF_APP_ID, CONF_CONTROL_SECRET}
+TO_REDACT = {CONF_ADDRESS, CONF_APP_ID, CONF_CONTROL_SECRET, "unique_id"}
 
 
 def _serialize(value: Any) -> Any:
