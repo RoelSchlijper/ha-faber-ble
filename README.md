@@ -1,5 +1,8 @@
 # Faber Fireplace (Bluetooth) for Home Assistant
 
+[![CI](https://github.com/RoelSchlijper/ha-faber-ble/actions/workflows/validate.yml/badge.svg)](https://github.com/RoelSchlijper/ha-faber-ble/actions/workflows/validate.yml)
+[![License: MIT](https://img.shields.io/github/license/RoelSchlijper/ha-faber-ble)](LICENSE)
+
 Local Bluetooth LE custom integration for Faber fireplaces using the ITC V3 (Honeywell / WiTronics GFP) controller, such as the **Faber e-MatriX** series (800 / 1050 / 1300).
 
 No cloud account or internet connection required — Home Assistant communicates directly with the fireplace over Bluetooth (including ESPHome Bluetooth proxies).
