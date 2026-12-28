@@ -62,5 +62,25 @@ jobs:
       - name: Install Home Assistant test harness
         run: python -m pip install pytest-homeassistant-custom-component
 
+      - name: Install the requirements of Home Assistant's Bluetooth integration
+        shell: python
+        run: |
+          import json, pathlib, subprocess, sys
+          import homeassistant.components as components
+
+          root = pathlib.Path(components.__path__[0])
+          todo, seen, requirements = ["bluetooth_adapters"], set(), set()
+          while todo:
+              domain = todo.pop()
+              if domain in seen:
+                  continue
+              seen.add(domain)
+              manifest = json.loads((root / domain / "manifest.json").read_text())
+              requirements.update(manifest.get("requirements", []))
+              todo += manifest.get("dependencies", [])
+          subprocess.check_call(
+              [sys.executable, "-m", "pip", "install", *sorted(requirements)]
+          )
+
       - name: Run integration tests
         run: python -m pytest integration_tests -q
