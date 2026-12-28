@@ -172,7 +172,7 @@ class _Session:
             await self._read_encrypted(protocol.CHAR_FIRE_CONTROL)
         )
 
-    async def _vcc_request(self, command_id: int, payload: bytes) -> bytes:
+    async def vcc_request(self, command_id: int, payload: bytes) -> bytes:
         """Send a virtual comm channel request and return the response payload.
 
         Mirrors the official app: write the frame to 8001, wait for the
@@ -203,7 +203,7 @@ class _Session:
         if command_id in self._vcc_unsupported:
             return None
         try:
-            response = await self._vcc_request(command_id, payload)
+            response = await self.vcc_request(command_id, payload)
             self._vcc_supported.add(command_id)
             return parser(response)
         except (*BLEAK_RETRY_EXCEPTIONS, protocol.ProtocolError, TimeoutError) as err:
@@ -223,7 +223,7 @@ class _Session:
     async def read_fp_config(self) -> protocol.FpConfigState:
         """Read the electric fireplace settings."""
         return protocol.parse_fp_config(
-            await self._vcc_request(protocol.CMD_FPCONFIG_SETTING, bytes(16))
+            await self.vcc_request(protocol.CMD_FPCONFIG_SETTING, bytes(16))
         )
 
     async def read_all(self) -> protocol.FaberData:
@@ -501,7 +501,7 @@ class FaberClient:
     ) -> protocol.FaberData:
         """Update one beleving global setting (audio/strip intensity) via 8001."""
         async with self._paired_session() as session:
-            await session._vcc_request(
+            await session.vcc_request(
                 protocol.CMD_BELEVING_GLOBALSETTING,
                 protocol.build_global_setting_command(field, value),
             )
@@ -519,13 +519,13 @@ class FaberClient:
         field = protocol.ZONE_STRIP_COMMANDS[zone][2]
         async with self._paired_session() as session:
             if brightness_pct is not None and field is not None:
-                await session._vcc_request(
+                await session.vcc_request(
                     protocol.CMD_BELEVING_GLOBALSETTING,
                     protocol.build_global_setting_command(field, brightness_pct),
                 )
             for color_zone, rgb in (colors or {}).items():
                 command_id, pixel_count, _ = protocol.ZONE_STRIP_COMMANDS[color_zone]
-                await session._vcc_request(
+                await session.vcc_request(
                     command_id,
                     protocol.build_strip_payload(rgb, pixel_count=pixel_count),
                 )
@@ -547,7 +547,7 @@ class FaberClient:
     async def async_set_fp_setting(self, name: str, value: int) -> protocol.FaberData:
         """Change one of the electric fireplace settings in FP_SETTINGS."""
         async with self._paired_session() as session:
-            await session._vcc_request(
+            await session.vcc_request(
                 protocol.CMD_FPCONFIG_SETTING,
                 protocol.build_fp_setting_command(name, value),
             )
@@ -633,7 +633,7 @@ class FaberClient:
         """Set the fog balance (Mist balans, -50..50)."""
         async with self._paired_session() as session:
             for command in protocol.build_fog_balance_commands(value):
-                await session._vcc_request(protocol.CMD_FPCONFIG_TRANSDUCER, command)
+                await session.vcc_request(protocol.CMD_FPCONFIG_TRANSDUCER, command)
             await asyncio.sleep(SETTLE_TIME)
             return await session.read_all()
 
@@ -641,7 +641,7 @@ class FaberClient:
         """Set the heating level used by the remote control (1=low, 2=high)."""
         async with self._paired_session() as session:
             current = await session.read_fp_config()
-            await session._vcc_request(
+            await session.vcc_request(
                 protocol.CMD_FPCONFIG_SETTING,
                 protocol.build_rc_heat_command(current, level),
             )
