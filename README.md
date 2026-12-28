@@ -13,7 +13,7 @@ No cloud account or internet connection required — Home Assistant communicates
 
 ## Requirements
 
-- Home Assistant 2025.3 or newer with a working Bluetooth adapter or [ESPHome Bluetooth Proxy](https://esphome.io/components/bluetooth_proxy.html) in range of the fireplace
+- Home Assistant 2025.3 or newer with a working Bluetooth adapter in range of the fireplace (local BlueZ adapters allow slower connection timing; [ESPHome Bluetooth Proxies](https://esphome.io/components/bluetooth_proxy.html) cannot apply custom connection timing, which may cause some fireplaces to stop responding until power-cycled)
 - **Close the official Faber app on your phone** — the fireplace only accepts one Bluetooth connection at a time
 
 ## Installation

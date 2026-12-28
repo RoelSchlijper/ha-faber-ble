@@ -59,9 +59,22 @@ class _CalmBleakClient(HaBleakClientWrapper):
         self, scanner: BaseHaScanner, device: BLEDevice, *_args: object
     ) -> None:
         """Replace the timing that is set before and after connecting."""
-        if self.is_connected or scanner.adapter_idx is None:
+        if self.is_connected:
+            return
+        if scanner.adapter_idx is None:
+            _LOGGER.warning(
+                "Cannot apply slow Bluetooth connection timing for %s on scanner %s "
+                "(e.g. ESPHome proxy); fast timing may lock up some fireplaces",
+                device.address,
+                scanner.name,
+            )
             return
         if (mgmt_ctl := get_manager().get_bluez_mgmt_ctl()) is None:
+            _LOGGER.warning(
+                "BlueZ management control unavailable for %s; slow Bluetooth "
+                "connection timing could not be applied",
+                device.address,
+            )
             return
         random_address = device.details.get("props", {}).get("AddressType") == "random"
         mgmt_ctl.load_conn_params_explicit(
