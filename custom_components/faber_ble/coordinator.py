@@ -10,7 +10,7 @@ import time
 from homeassistant.components import bluetooth
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_ADDRESS, CONF_SCAN_INTERVAL
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import ConfigEntryAuthFailed, HomeAssistantError
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
@@ -67,36 +67,41 @@ class FaberCoordinator(DataUpdateCoordinator[FaberData]):
             ),
             on_data=self._async_apply,
         )
-        self._bluetooth_unavailable = False
-        self._unregister_bluetooth_callback = self._async_register_bluetooth_callback()
+        self._out_of_range = False
+        self._bluetooth_unsubscribes: list[Callable[[], None]] = [
+            bluetooth.async_track_unavailable(
+                hass, self._async_on_unavailable, self.address, connectable=True
+            ),
+            bluetooth.async_register_callback(
+                hass,
+                self._async_on_advertisement,
+                {"address": self.address, "connectable": True},
+                bluetooth.BluetoothScanningMode.PASSIVE,
+            ),
+        ]
 
-    def _async_register_bluetooth_callback(self) -> Callable[[], None] | None:
-        """Refresh promptly when the fireplace becomes available again."""
-        register = getattr(bluetooth, "async_register_callback", None)
-        if register is None:
-            return None
+    @callback
+    def _async_on_unavailable(
+        self, _service_info: bluetooth.BluetoothServiceInfoBleak
+    ) -> None:
+        """Remember that the fireplace stopped advertising.
 
-        def _callback(_service_info: object, change: object) -> None:
-            self._async_on_bluetooth_change(change)
+        This also happens while connected, so it does not mean polling fails.
+        """
+        self._out_of_range = True
 
-        try:
-            return register(
-                self.hass, _callback, {"address": self.address, "connectable": True}
-            )
-        except Exception as err:  # noqa: BLE001 - polling remains the fallback
-            _LOGGER.debug("Could not register Bluetooth availability callback: %s", err)
-            return None
-
-    def _async_on_bluetooth_change(self, change: object) -> None:
-        name = getattr(change, "name", str(change)).upper().rsplit(".", 1)[-1]
-        if name == "UNAVAILABLE":
-            self._bluetooth_unavailable = True
+    @callback
+    def _async_on_advertisement(
+        self,
+        _service_info: bluetooth.BluetoothServiceInfoBleak,
+        _change: bluetooth.BluetoothChange,
+    ) -> None:
+        """Poll once, without waiting for the next poll, when it is back."""
+        if not self._out_of_range:
             return
-        if name != "AVAILABLE":
+        self._out_of_range = False
+        if self.last_update_success:
             return
-        if not self._bluetooth_unavailable and self.last_update_success:
-            return
-        self._bluetooth_unavailable = False
         _LOGGER.debug("Fireplace is available again; refreshing")
         self.hass.async_create_task(self.async_request_refresh())
 
@@ -126,9 +131,8 @@ class FaberCoordinator(DataUpdateCoordinator[FaberData]):
 
     async def async_shutdown(self) -> None:
         """Stop polling and release the Bluetooth connection."""
-        if self._unregister_bluetooth_callback is not None:
-            self._unregister_bluetooth_callback()
-            self._unregister_bluetooth_callback = None
+        while self._bluetooth_unsubscribes:
+            self._bluetooth_unsubscribes.pop()()
         try:
             ir.async_delete_issue(self.hass, DOMAIN, "unsafe_connection_timing")
         except Exception:  # noqa: BLE001 - best-effort cleanup
