@@ -34,7 +34,15 @@ Run integration tests (requires `pytest-homeassistant-custom-component` and HA B
 python -m pytest integration_tests -q
 ```
 
-CI (`.github/workflows/validate.yml`) runs Hassfest, HACS validation, unit tests, and integration tests on Python 3.13.
+Lint, format check, and type check (Ruff/mypy config in `pyproject.toml`, tools pinned in `requirements-dev.txt`):
+
+```bash
+python -m ruff check custom_components tests integration_tests
+python -m ruff format --check custom_components tests integration_tests
+python -m mypy custom_components/faber_ble/protocol.py
+```
+
+CI (`.github/workflows/validate.yml`) runs Hassfest, HACS validation, lint/format/type checks, unit tests, and integration tests on Python 3.13.
 
 ## Conventions
 

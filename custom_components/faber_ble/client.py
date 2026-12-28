@@ -3,12 +3,12 @@
 from __future__ import annotations
 
 import asyncio
+import logging
+import secrets
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from dataclasses import replace
 from datetime import datetime
-import logging
-import secrets
 from typing import Any, TypeVar
 
 from bleak.backends.characteristic import BleakGATTCharacteristic
@@ -176,9 +176,7 @@ class _Session:
         self, _char: BleakGATTCharacteristic, data: bytearray
     ) -> None:
         try:
-            state = self._parse_notification(
-                data, protocol.parse_flame_status, 2
-            )
+            state = self._parse_notification(data, protocol.parse_flame_status, 2)
         except protocol.ProtocolError as err:
             _LOGGER.debug("Undecodable flame status notification: %s", err)
             return
@@ -760,8 +758,9 @@ class FaberClient:
             if colors:
                 return await session.settle(
                     "effect",
-                    lambda state: state.mood_enabled
-                    and state.mood_id == self._custom_mood_id,
+                    lambda state: (
+                        state.mood_enabled and state.mood_id == self._custom_mood_id
+                    ),
                     "global_setting",
                 )
             if field is not None:
@@ -824,7 +823,9 @@ class FaberClient:
                 )
                 # Blocking it can also end the current mode.
                 return await session.settle(
-                    "schedule", lambda state: state.thermostat_allowed == allowed, "control"
+                    "schedule",
+                    lambda state: state.thermostat_allowed == allowed,
+                    "control",
                 )
             return await session.refresh("schedule")
 
@@ -843,11 +844,15 @@ class FaberClient:
                 )
                 # Blocking it can also end the current mode.
                 return await session.settle(
-                    "schedule", lambda state: state.schedule_allowed == allowed, "control"
+                    "schedule",
+                    lambda state: state.schedule_allowed == allowed,
+                    "control",
                 )
             return await session.refresh("schedule")
 
-    async def async_set_schedule_day(self, day: int, points: bytes) -> protocol.FaberData:
+    async def async_set_schedule_day(
+        self, day: int, points: bytes
+    ) -> protocol.FaberData:
         """Replace the schedule of one day (0 = Sunday)."""
         async with self._paired_session() as session:
             current = await session.read(

@@ -32,7 +32,9 @@ async def async_setup_entry(
     coordinator = entry.runtime_data
     added: set[str] = set()
 
-    def _add(key: str, factory: Callable[[], SelectEntity], out: list[SelectEntity]) -> None:
+    def _add(
+        key: str, factory: Callable[[], SelectEntity], out: list[SelectEntity]
+    ) -> None:
         if key not in added:
             added.add(key)
             out.append(factory())

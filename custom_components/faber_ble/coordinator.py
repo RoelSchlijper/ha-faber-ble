@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-from collections.abc import Awaitable, Callable
-from datetime import timedelta
 import logging
 import time
+from collections.abc import Awaitable, Callable
+from datetime import timedelta
 
 from homeassistant.components import bluetooth
 from homeassistant.config_entries import ConfigEntry
@@ -42,7 +42,9 @@ class FaberCoordinator(DataUpdateCoordinator[FaberData]):
     def __init__(self, hass: HomeAssistant, entry: FaberConfigEntry) -> None:
         """Initialize the coordinator."""
         try:
-            scan_interval = int(entry.options.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL))
+            scan_interval = int(
+                entry.options.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL)
+            )
         except (TypeError, ValueError):
             scan_interval = DEFAULT_SCAN_INTERVAL
         scan_interval = min(MAX_SCAN_INTERVAL, max(MIN_SCAN_INTERVAL, scan_interval))
@@ -110,9 +112,7 @@ class FaberCoordinator(DataUpdateCoordinator[FaberData]):
         applied = getattr(self._client, "_slow_timing_applied", None)
         try:
             if applied is True:
-                ir.async_delete_issue(
-                    self.hass, DOMAIN, "unsafe_connection_timing"
-                )
+                ir.async_delete_issue(self.hass, DOMAIN, "unsafe_connection_timing")
             elif applied is False:
                 ir.async_create_issue(
                     self.hass,

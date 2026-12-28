@@ -1,0 +1,3 @@
+# Mirror of "codeowners" in custom_components/faber_ble/manifest.json,
+# so GitHub also requests review outside the integration metadata.
+* @RoelSchlijper

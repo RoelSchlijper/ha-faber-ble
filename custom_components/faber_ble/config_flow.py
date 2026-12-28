@@ -2,15 +2,14 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
 import json
 import logging
-from pathlib import Path
 import secrets
+from collections.abc import Mapping
+from pathlib import Path
 from typing import Any
 
 import voluptuous as vol
-
 from homeassistant.components import bluetooth
 from homeassistant.components.bluetooth import BluetoothServiceInfoBleak
 from homeassistant.config_entries import (
@@ -83,7 +82,7 @@ class FaberConfigFlow(ConfigFlow, domain=DOMAIN):
         await self.async_set_unique_id(discovery_info.address)
         self._abort_if_unique_id_configured()
         self._address = discovery_info.address
-        if (name := (getattr(discovery_info, "name", None) or "").strip()):
+        if name := (getattr(discovery_info, "name", None) or "").strip():
             self._name = name
         self.context["title_placeholders"] = {"name": self._name}
         return await self.async_step_confirm()

@@ -25,9 +25,7 @@ class FaberEntity(CoordinatorEntity[FaberCoordinator]):
             else None
         )
         sw_version = (
-            f"{data.firmware:04X}"
-            if data and data.firmware is not None
-            else None
+            f"{data.firmware:04X}" if data and data.firmware is not None else None
         )
         self._attr_device_info = DeviceInfo(
             connections={(CONNECTION_BLUETOOTH, coordinator.address)},

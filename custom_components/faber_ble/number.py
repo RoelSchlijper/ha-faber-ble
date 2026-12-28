@@ -41,8 +41,9 @@ SETTINGS: tuple[FaberNumberDescription, ...] = (
         native_step=1,
         native_unit_of_measurement=PERCENTAGE,
         mode=NumberMode.SLIDER,
-        exists_fn=lambda data: data.effect is not None
-        and data.effect.bed_basic_connected,
+        exists_fn=lambda data: (
+            data.effect is not None and data.effect.bed_basic_connected
+        ),
         value_fn=lambda data: data.global_setting and data.global_setting.bed_basic,
         set_fn=lambda coordinator, value: coordinator.async_set_global_setting(
             "bed_basic", round(value)
@@ -55,8 +56,9 @@ SETTINGS: tuple[FaberNumberDescription, ...] = (
         native_step=1,
         native_unit_of_measurement=PERCENTAGE,
         mode=NumberMode.SLIDER,
-        exists_fn=lambda data: data.effect is not None
-        and data.effect.spot_basic_connected,
+        exists_fn=lambda data: (
+            data.effect is not None and data.effect.spot_basic_connected
+        ),
         value_fn=lambda data: data.global_setting and data.global_setting.spot_basic,
         set_fn=lambda coordinator, value: coordinator.async_set_global_setting(
             "spot_basic", round(value)
@@ -85,10 +87,12 @@ SETTINGS: tuple[FaberNumberDescription, ...] = (
         native_step=1,
         native_unit_of_measurement=UnitOfTime.HOURS,
         mode=NumberMode.BOX,
-        exists_fn=lambda data: data.has_heating_timer
-        and data.energy_saving is not None,
-        value_fn=lambda data: (data.energy_saving and data.energy_saving.heating_timer)
-        or None,
+        exists_fn=lambda data: (
+            data.has_heating_timer and data.energy_saving is not None
+        ),
+        value_fn=lambda data: (
+            (data.energy_saving and data.energy_saving.heating_timer) or None
+        ),
         set_fn=lambda coordinator, value: coordinator.async_set_energy_saving(
             heating_timer=round(value)
         ),
@@ -103,8 +107,9 @@ SETTINGS: tuple[FaberNumberDescription, ...] = (
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
         mode=NumberMode.BOX,
         exists_fn=lambda data: data.energy_saving is not None,
-        value_fn=lambda data: data.energy_saving
-        and data.energy_saving.open_window_temp_drop,
+        value_fn=lambda data: (
+            data.energy_saving and data.energy_saving.open_window_temp_drop
+        ),
         set_fn=lambda coordinator, value: coordinator.async_set_energy_saving(
             open_window_temp_drop=value
         ),
@@ -118,8 +123,9 @@ SETTINGS: tuple[FaberNumberDescription, ...] = (
         native_unit_of_measurement=UnitOfTime.MINUTES,
         mode=NumberMode.BOX,
         exists_fn=lambda data: data.energy_saving is not None,
-        value_fn=lambda data: data.energy_saving
-        and data.energy_saving.open_window_drop_time,
+        value_fn=lambda data: (
+            data.energy_saving and data.energy_saving.open_window_drop_time
+        ),
         set_fn=lambda coordinator, value: coordinator.async_set_energy_saving(
             open_window_drop_time=round(value)
         ),
@@ -160,9 +166,11 @@ SETTINGS: tuple[FaberNumberDescription, ...] = (
         native_step=0.1,
         native_unit_of_measurement=PERCENTAGE,
         mode=NumberMode.BOX,
-        exists_fn=lambda data: data.calibration is not None
-        and data.climate is not None
-        and data.climate.humidity is not None,
+        exists_fn=lambda data: (
+            data.calibration is not None
+            and data.climate is not None
+            and data.climate.humidity is not None
+        ),
         value_fn=lambda data: data.calibration and data.calibration.humidity_offset,
         set_fn=lambda coordinator, value: coordinator.async_set_calibration(
             humidity_offset=value
@@ -180,7 +188,9 @@ async def async_setup_entry(
     coordinator = entry.runtime_data
     added: set[str] = set()
 
-    def _add(key: str, factory: Callable[[], NumberEntity], out: list[NumberEntity]) -> None:
+    def _add(
+        key: str, factory: Callable[[], NumberEntity], out: list[NumberEntity]
+    ) -> None:
         if key not in added:
             added.add(key)
             out.append(factory())

@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
-from datetime import date, datetime, timedelta, timezone
 import importlib.util
-from pathlib import Path
 import struct
 import sys
 import unittest
+from datetime import date, datetime, timedelta, timezone
+from pathlib import Path
 
 _PROTOCOL_PATH = (
     Path(__file__).resolve().parents[1]
@@ -43,7 +43,9 @@ class TestCipherAndHandshake(unittest.TestCase):
         app_id = bytes(range(16))
         random_val = 0x11223344
         req = protocol.session_request(app_id, protocol.EMPTY_SECRET, random_val, "HA")
-        self.assertEqual(struct.unpack_from(">HI", req, 0), (protocol.CMD_SESSION, random_val))
+        self.assertEqual(
+            struct.unpack_from(">HI", req, 0), (protocol.CMD_SESSION, random_val)
+        )
         self.assertTrue(req.endswith(b"HA"))
 
         expected_key = 0xCAFEBABE
@@ -85,7 +87,9 @@ class TestControlAndDecoders(unittest.TestCase):
         self.assertEqual(state.pattern_name, "campfire")
         self.assertEqual(state.running_mode_name, "run")
 
-        cmd = protocol.build_control_command(state, mode=protocol.MODE_MANUAL, volume=80)
+        cmd = protocol.build_control_command(
+            state, mode=protocol.MODE_MANUAL, volume=80
+        )
         updated = protocol.parse_control(cmd)
         self.assertEqual(updated.volume, 80)
         self.assertEqual(updated.step_value, 2)
@@ -104,7 +108,9 @@ class TestControlAndDecoders(unittest.TestCase):
     def test_build_control_rejects_partial_manual_from_non_manual(self) -> None:
         off_state = protocol.parse_control(bytes(protocol.CONTROL_LENGTH))
         with self.assertRaises(protocol.ProtocolError):
-            protocol.build_control_command(off_state, mode=protocol.MODE_MANUAL, volume=50)
+            protocol.build_control_command(
+                off_state, mode=protocol.MODE_MANUAL, volume=50
+            )
 
     def test_climate_and_maintenance_decoders(self) -> None:
         climate_raw = struct.pack(">Bhhhh", 0x0F, 2150, 4825, 10132, 42)
@@ -121,7 +127,9 @@ class TestControlAndDecoders(unittest.TestCase):
 
     def test_mood_id_and_effect_control_roundtrip(self) -> None:
         for mood_id in (200002, 200048, protocol.CUSTOM_MOOD_FLAGS | 12345):
-            self.assertEqual(protocol.decode_mood_id(protocol.encode_mood_id(mood_id)), mood_id)
+            self.assertEqual(
+                protocol.decode_mood_id(protocol.encode_mood_id(mood_id)), mood_id
+            )
 
         raw = bytearray(40)
         struct.pack_into(">H", raw, 2, 0x0FF0)
@@ -157,7 +165,9 @@ class TestControlAndDecoders(unittest.TestCase):
 
         tz = timezone(timedelta(hours=1))
         clk = protocol.clock_command(datetime(2026, 12, 28, 11, 30, 45, tzinfo=tz))
-        self.assertEqual(struct.unpack(">HBBBBBBbB", clk), (2026, 12, 28, 2, 11, 30, 45, 4, 0))
+        self.assertEqual(
+            struct.unpack(">HBBBBBBbB", clk), (2026, 12, 28, 2, 11, 30, 45, 4, 0)
+        )
 
 
 if __name__ == "__main__":

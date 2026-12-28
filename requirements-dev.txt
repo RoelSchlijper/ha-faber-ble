@@ -1,0 +1,4 @@
+# Pinned for reproducible lint/type-check results in CI (see
+# .github/workflows/validate.yml). Bump deliberately or via Dependabot.
+mypy==2.5.0
+ruff==0.17.8

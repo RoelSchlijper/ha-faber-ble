@@ -64,11 +64,7 @@ class FaberClimate(FaberEntity, ClimateEntity):
     @property
     def hvac_mode(self) -> HVACMode:
         """Return OFF when off/standby, HEAT otherwise."""
-        return (
-            HVACMode.HEAT
-            if self.coordinator.data.control.is_on
-            else HVACMode.OFF
-        )
+        return HVACMode.HEAT if self.coordinator.data.control.is_on else HVACMode.OFF
 
     @property
     def hvac_action(self) -> HVACAction:
@@ -115,9 +111,8 @@ class FaberClimate(FaberEntity, ClimateEntity):
         """Set HVAC mode (OFF or HEAT)."""
         if hvac_mode == HVACMode.OFF:
             await self.coordinator.async_set_mode(MODE_OFF)
-        elif hvac_mode == HVACMode.HEAT:
-            if not self.coordinator.data.control.is_on:
-                await self.coordinator.async_set_mode(MODE_THERMOSTAT)
+        elif hvac_mode == HVACMode.HEAT and not self.coordinator.data.control.is_on:
+            await self.coordinator.async_set_mode(MODE_THERMOSTAT)
 
     async def async_set_preset_mode(self, preset_mode: str) -> None:
         """Switch between manual, pattern, and thermostat modes."""

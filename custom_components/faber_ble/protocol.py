@@ -5,11 +5,11 @@ Pure functions only: no Bluetooth and no Home Assistant imports.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-from datetime import date, datetime, timedelta
 import re
 import secrets
 import struct
+from dataclasses import dataclass
+from datetime import date, datetime, timedelta
 
 
 def _uuid(short: str) -> str:
@@ -590,7 +590,9 @@ class FaberData:
     @property
     def is_electric_model(self) -> bool:
         """Return True when the fireplace answered as an electric model."""
-        return self.beleving_config is not None and self.beleving_config.model is not None
+        return (
+            self.beleving_config is not None and self.beleving_config.model is not None
+        )
 
 
 # Cipher -------------------------------------------------------------------
@@ -675,7 +677,8 @@ def _check_response(response: bytes, command: int, length: int) -> None:
 
 def session_request(app_id: bytes, secret: bytes, random: int, name: str) -> bytes:
     """Build the request that opens a session."""
-    encrypted_id = _crypt(app_id[:6], *struct.unpack_from(">II", app_id, 6), 0)
+    private_key, public_key = struct.unpack_from(">II", app_id, 6)
+    encrypted_id = _crypt(app_id[:6], private_key, public_key, 0)
     # The stored secret is wrapped with key 0, exactly as the official app does.
     wrapped = _encrypt_secret(random, _decrypt_secret(0, secret))
     return (
@@ -765,16 +768,10 @@ def parse_errors(data: bytes) -> ErrorState:
     """Decode the active and history errors characteristic (0206)."""
     if len(data) < 122:
         raise ProtocolError(f"error list data too short: {len(data)} bytes")
-    history = tuple(
-        code
-        for code in struct.unpack_from(">60H", data, 2)
-        if code != 0
-    )
+    history = tuple(code for code in struct.unpack_from(">60H", data, 2) if code != 0)
     active_count = max(0, (len(data) - 122) // 2)
     active = tuple(
-        code
-        for code in struct.unpack_from(f">{active_count}H", data, 122)
-        if code != 0
+        code for code in struct.unpack_from(f">{active_count}H", data, 122) if code != 0
     )
     return ErrorState(active_errors=active, history_errors=history)
 
@@ -880,9 +877,7 @@ def energy_saving_command(
     flags |= max(0, min(31 if heating_timer is not None else 63, timer)) << 2
 
     pres_enabled = (
-        current.presence_detection
-        if presence_detection is None
-        else presence_detection
+        current.presence_detection if presence_detection is None else presence_detection
     )
     pres_timeout = (
         (current.presence_timeout or 16)
@@ -986,16 +981,12 @@ def build_effect_control_command(
     command[0] = 255  # write flags
 
     current = parse_effect_control(bytes(command))
-    packed = bytearray(
-        encode_mood_id(current.mood_id if mood_id is None else mood_id)
-    )
+    packed = bytearray(encode_mood_id(current.mood_id if mood_id is None else mood_id))
     effective_enabled = current.mood_enabled if enabled is None else enabled
     packed[3] = (packed[3] & 0xFE) | (1 if effective_enabled else 0)
     command[5:9] = packed
 
-    intensity = (
-        current.mood_intensity if mood_intensity is None else mood_intensity
-    )
+    intensity = current.mood_intensity if mood_intensity is None else mood_intensity
     command[9] = max(0, min(100, intensity)) & 0x7F
     if not command[10] & 0x7F:
         command[10] = 4  # default mood intensity steps
@@ -1027,9 +1018,7 @@ def parse_beleving_config(payload: bytes) -> BelevingConfigState:
     """Decode a CMD_CTRL_BELEVING_CONFIG response payload."""
     if len(payload) < 5:
         raise ProtocolError(f"beleving config too short: {len(payload)} bytes")
-    return BelevingConfigState(
-        configured_effects=payload[2], fp_type=payload[4]
-    )
+    return BelevingConfigState(configured_effects=payload[2], fp_type=payload[4])
 
 
 GLOBAL_SETTING_FIELDS = {

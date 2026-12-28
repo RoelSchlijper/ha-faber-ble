@@ -6,13 +6,13 @@ the reads and writes of one session.
 
 from __future__ import annotations
 
-from contextlib import asynccontextmanager
 import importlib
-from pathlib import Path
 import struct
 import sys
 import types
 import unittest
+from contextlib import asynccontextmanager
+from pathlib import Path
 from unittest.mock import patch
 
 _PACKAGE = "faber_ble_under_test"
@@ -151,9 +151,7 @@ class TestClient(unittest.IsolatedAsyncioTestCase):
         await self.client.async_get_data()
         await self.client.async_set_power(True)
         # Switched off with the remote; the cache still says on.
-        self.session.values[protocol.CHAR_FIRE_CONTROL] = bytes(
-            protocol.CONTROL_LENGTH
-        )
+        self.session.values[protocol.CHAR_FIRE_CONTROL] = bytes(protocol.CONTROL_LENGTH)
         self.session.delay = 100
         data = await self.client.async_set_power(True)
         self.assertFalse(data.control.is_on)

@@ -1,0 +1,40 @@
+# Lint, format, and type-check configuration.
+#
+# Home Assistant 2025.3+ runs on Python 3.13, matching CI.
+# Dev tools are pinned in requirements-dev.txt; Dependabot keeps them current.
+
+[tool.ruff]
+target-version = "py313"
+line-length = 88
+
+[tool.ruff.lint]
+select = ["B", "E", "F", "I", "SIM", "UP"]
+ignore = [
+    # Line length is owned by the formatter (ruff format), not the linter;
+    # E501 cannot be fixed by wrapping strings/comments.
+    "E501",
+    # try/except/pass stays where the alternatives break semantics or intent:
+    # the settle loop in client.py relies on try/except/else, and the
+    # best-effort cleanup in coordinator.py is deliberately broad.
+    "SIM105",
+]
+
+[tool.mypy]
+python_version = "3.13"
+ignore_missing_imports = true
+warn_unused_ignores = true
+# protocol.py is the only module checked without a Home Assistant
+# environment installed: it is pure stdlib (see AGENTS.md). The HA-facing
+# modules are exercised by the integration tests instead.
+files = "custom_components/faber_ble/protocol.py"
+
+[[tool.mypy.overrides]]
+module = [
+    "bleak",
+    "bleak.*",
+    "bleak_retry_connector",
+    "habluetooth",
+    "homeassistant.*",
+    "voluptuous",
+]
+follow_imports = "skip"

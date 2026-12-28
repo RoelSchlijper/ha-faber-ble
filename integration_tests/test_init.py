@@ -4,12 +4,12 @@ import json
 from pathlib import Path
 from unittest.mock import patch
 
+import pytest
 from homeassistant.components import bluetooth
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import CONF_ADDRESS, CONF_SCAN_INTERVAL
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers.translation import async_get_translations
-import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.faber_ble.client import FaberConnectionError
@@ -117,9 +117,7 @@ async def test_repair_issue_is_translated(hass, language) -> None:
 async def test_refreshes_once_when_fireplace_returns(hass) -> None:
     """A returning fireplace is polled at once; other advertisements are ignored."""
     with (
-        patch.object(
-            bluetooth, "async_register_callback", autospec=True
-        ) as register,
+        patch.object(bluetooth, "async_register_callback", autospec=True) as register,
         patch.object(bluetooth, "async_track_unavailable", autospec=True) as track,
     ):
         entry = await _setup(hass)
@@ -173,4 +171,3 @@ async def test_diagnostics_redacts_unique_id_and_records_poll_time(hass) -> None
     assert diagnostics["entry"]["unique_id"] == "**REDACTED**"
     assert diagnostics["entry"]["data"][CONF_ADDRESS] == "**REDACTED**"
     assert diagnostics["client"]["scanner_name"] == "hci0 (**REDACTED**)"
-

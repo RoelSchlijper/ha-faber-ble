@@ -36,10 +36,12 @@ SETTINGS: tuple[FaberSwitchDescription, ...] = (
     ),
     FaberSwitchDescription(
         key="heating_auto_off",
-        exists_fn=lambda data: data.has_heating_timer
-        and data.energy_saving is not None,
-        value_fn=lambda data: data.energy_saving
-        and data.energy_saving.heating_timer > 0,
+        exists_fn=lambda data: (
+            data.has_heating_timer and data.energy_saving is not None
+        ),
+        value_fn=lambda data: (
+            data.energy_saving and data.energy_saving.heating_timer > 0
+        ),
         set_fn=lambda coordinator, on: coordinator.async_set_energy_saving(
             heating_timer=DEFAULT_HEATING_TIMER if on else 0
         ),
@@ -74,7 +76,9 @@ async def async_setup_entry(
     coordinator = entry.runtime_data
     added: set[str] = set()
 
-    def _add(key: str, factory: Callable[[], SwitchEntity], out: list[SwitchEntity]) -> None:
+    def _add(
+        key: str, factory: Callable[[], SwitchEntity], out: list[SwitchEntity]
+    ) -> None:
         if key not in added:
             added.add(key)
             out.append(factory())
