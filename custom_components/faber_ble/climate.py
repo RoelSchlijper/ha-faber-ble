@@ -12,6 +12,7 @@ from homeassistant.components.climate import (
 )
 from homeassistant.const import ATTR_TEMPERATURE, UnitOfTemperature
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .coordinator import FaberConfigEntry, FaberCoordinator
@@ -126,6 +127,10 @@ class FaberClimate(FaberEntity, ClimateEntity):
 
     async def async_set_temperature(self, **kwargs: Any) -> None:
         """Set the thermostat target temperature."""
+        if not self.coordinator.data.control.is_on:
+            raise ServiceValidationError(
+                "Turn the fireplace on before setting the target temperature"
+            )
         temperature = kwargs.get(ATTR_TEMPERATURE)
         if temperature is not None:
             await self.coordinator.async_set_thermostat(setpoint=float(temperature))
