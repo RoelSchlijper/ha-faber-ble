@@ -1,7 +1,5 @@
 """Constants for the Faber fireplace integration."""
 
-from datetime import timedelta
-
 DOMAIN = "faber_ble"
 DEFAULT_NAME = "Faber Fireplace"
 
@@ -15,7 +13,6 @@ CLIENT_NAME = "HomeAssistant"
 DEFAULT_SCAN_INTERVAL = 60
 MIN_SCAN_INTERVAL = 10
 MAX_SCAN_INTERVAL = 300
-UPDATE_INTERVAL = timedelta(seconds=DEFAULT_SCAN_INTERVAL)
 # Refresh the fast-changing fields on every poll and everything every Nth poll.
 FULL_POLL_EVERY = 5
 FAST_POLL_FIELDS = ("control", "flame_status", "climate", "effect", "global_setting")
