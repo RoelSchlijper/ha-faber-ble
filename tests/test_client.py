@@ -181,6 +181,24 @@ class TestClient(unittest.IsolatedAsyncioTestCase):
         data = await self.client.async_get_data()
         self.assertEqual(data.climate.temperature, 23.0)
 
+    async def test_poll_preserves_last_known_after_transient_failure(self) -> None:
+        await self.client.async_get_data()
+        self.session.values[protocol.CHAR_CLIMATE] = b""
+        data = await self.client.async_get_data()
+        self.assertEqual(data.climate.temperature, 20.0)
+
+        self.session.values[protocol.CHAR_CLIMATE] = struct.pack(
+            ">Bhhhh", 1, 2300, 0, 0, 0
+        )
+        data = await self.client.async_get_data()
+        self.assertEqual(data.climate.temperature, 23.0)
+
+    async def test_refresh_preserves_last_known_after_transient_failure(self) -> None:
+        await self.client.async_get_data()
+        self.session.values[protocol.CHAR_CLIMATE] = b""
+        data = await self.session.refresh("climate")
+        self.assertEqual(data.climate.temperature, 20.0)
+
     async def test_model_is_read_once_per_connection(self) -> None:
         await self.client.async_get_data()
         data = await self.client.async_get_data()

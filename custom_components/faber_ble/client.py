@@ -295,9 +295,15 @@ class _Session:
 
     async def read_all(self) -> protocol.FaberData:
         """Read control state and all optional characteristics."""
+        previous = self._data
         data = protocol.FaberData(control=await self.read_state())
         for field in _OPTIONAL_FIELDS:
-            data = replace(data, **{field: await self._read_field(field, data)})
+            value = await self._read_field(field, data)
+            if value is None and previous is not None:
+                # A failed optional read on this connection is almost certainly
+                # transient; keep the last known value instead of blanking it.
+                value = getattr(previous, field)
+            data = replace(data, **{field: value})
         self._data = data
         return data
 
@@ -307,6 +313,8 @@ class _Session:
             return await self.read_all()
         for field in fields:
             value = await self._read_field(field, self._data)
+            if value is None:
+                value = getattr(self._data, field)
             self._data = replace(self._data, **{field: value})
         return self._data
 
