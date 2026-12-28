@@ -153,6 +153,26 @@ class TestClient(unittest.IsolatedAsyncioTestCase):
         )
         self.assertEqual(data.control.volume, 60)
 
+    async def test_require_on_uses_fresh_state(self) -> None:
+        await self.client.async_get_data()
+        with self.assertRaises(client_module.FaberError):
+            await self.client.async_update_control(
+                mode=protocol.MODE_MANUAL, volume=60, require_on=True
+            )
+        with self.assertRaises(client_module.FaberError):
+            await self.client.async_update_control(
+                mode=protocol.MODE_THERMOSTAT,
+                thermostat_setpoint=21.0,
+                require_on=True,
+            )
+        self.assertEqual(self.session._pending, {})
+
+        await self.client.async_set_power(True)
+        data = await self.client.async_update_control(
+            mode=protocol.MODE_MANUAL, volume=60, require_on=True
+        )
+        self.assertEqual(data.control.volume, 60)
+
     async def test_poll_sees_outside_changes(self) -> None:
         await self.client.async_get_data()
         self.session.values[protocol.CHAR_CLIMATE] = struct.pack(

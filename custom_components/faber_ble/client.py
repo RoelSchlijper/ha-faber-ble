@@ -478,12 +478,16 @@ class FaberClient:
         async with self._paired_session() as session:
             return await session.read_all()
 
-    async def async_update_control(self, **kwargs: object) -> protocol.FaberData:
+    async def async_update_control(
+        self, *, require_on: bool = False, **kwargs: object
+    ) -> protocol.FaberData:
         """Update fireplace control settings (0601) and return the new state."""
         async with self._paired_session() as session:
             current = await session.read_state()
             if current.control_disabled and kwargs.get("mode") != protocol.MODE_RESET:
                 raise FaberControlDisabledError("fireplace has disabled remote control")
+            if require_on and not current.is_on:
+                raise FaberError("fireplace is off")
             if (
                 kwargs.get("mode") == protocol.MODE_MANUAL
                 and current.mode != protocol.MODE_MANUAL

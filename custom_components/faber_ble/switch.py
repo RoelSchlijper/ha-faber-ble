@@ -9,7 +9,6 @@ from typing import Any
 from homeassistant.components.switch import SwitchEntity, SwitchEntityDescription
 from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .coordinator import FaberConfigEntry, FaberCoordinator
@@ -188,10 +187,6 @@ class FaberThermostatProgramSwitch(FaberEntity, SwitchEntity):
 
     async def async_turn_on(self, **kwargs: Any) -> None:
         """Enable the clock thermostat program."""
-        if not self.coordinator.data.control.is_on:
-            raise ServiceValidationError(
-                "Turn the fireplace on before enabling the thermostat schedule"
-            )
         await self.coordinator.async_set_thermostat(program_enabled=True)
 
     async def async_turn_off(self, **kwargs: Any) -> None:

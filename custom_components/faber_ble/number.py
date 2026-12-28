@@ -17,7 +17,6 @@ from homeassistant.const import (
     UnitOfTime,
 )
 from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .coordinator import FaberConfigEntry, FaberCoordinator
@@ -274,10 +273,6 @@ class FaberFlameVolumeNumber(FaberEntity, NumberEntity):
 
     async def async_set_native_value(self, value: float) -> None:
         """Set the flame volume."""
-        if not self.coordinator.data.control.is_on:
-            raise ServiceValidationError(
-                "Turn the fireplace on before setting the flame height"
-            )
         await self.coordinator.async_set_volume(int(round(value)))
 
 

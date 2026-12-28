@@ -97,7 +97,9 @@ class FaberCoordinator(DataUpdateCoordinator[FaberData]):
     async def async_set_volume(self, volume: int) -> None:
         """Set the flame volume (0-100%) in manual mode."""
         await self._async_command(
-            self._client.async_update_control(mode=MODE_MANUAL, volume=volume),
+            self._client.async_update_control(
+                mode=MODE_MANUAL, volume=volume, require_on=True
+            ),
             "Error setting flame volume",
         )
 
@@ -120,6 +122,7 @@ class FaberCoordinator(DataUpdateCoordinator[FaberData]):
                 mode=MODE_THERMOSTAT,
                 thermostat_setpoint=setpoint,
                 thermostat_program_enabled=program_enabled,
+                require_on=setpoint is not None or program_enabled is not None,
             ),
             "Error setting thermostat",
         )
