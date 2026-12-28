@@ -119,7 +119,8 @@ class _Session:
         self._on_data = on_data
         self._responses: asyncio.Queue[bytes] = asyncio.Queue()
         self._vcc_notifications: asyncio.Queue[bytes] = asyncio.Queue()
-        self._events: dict[str, asyncio.Event] = {}
+        self._control_notified = asyncio.Event()
+        self.notifications_subscribed = False
         self.last_settle_field: str | None = None
         self.last_settle_attempts: int | None = None
         self.last_settle_confirmed: bool | None = None
@@ -130,11 +131,6 @@ class _Session:
         self._beleving_config: protocol.BelevingConfigState | None = None
         self._data: protocol.FaberData | None = None
         self.paired = False
-
-    def _event(self, field: str) -> asyncio.Event:
-        if (event := self._events.get(field)) is None:
-            event = self._events[field] = asyncio.Event()
-        return event
 
     def _publish(self) -> None:
         if self._on_data is None or self._data is None:
@@ -164,7 +160,7 @@ class _Session:
     def _on_control_notify(
         self, _char: BleakGATTCharacteristic, data: bytearray
     ) -> None:
-        self._event("control").set()
+        self._control_notified.set()
         try:
             state = self._parse_notification(
                 data, protocol.parse_control, protocol.CONTROL_LENGTH
@@ -179,7 +175,6 @@ class _Session:
     def _on_flame_status_notify(
         self, _char: BleakGATTCharacteristic, data: bytearray
     ) -> None:
-        self._event("flame_status").set()
         try:
             state = self._parse_notification(
                 data, protocol.parse_flame_status, 2
@@ -225,6 +220,8 @@ class _Session:
         ):
             try:
                 await self._client.start_notify(char_uuid, handler)
+                if char_uuid == protocol.CHAR_FIRE_CONTROL:
+                    self.notifications_subscribed = True
             except BLEAK_RETRY_EXCEPTIONS as err:
                 _LOGGER.debug("Could not subscribe to %s: %s", char_uuid, err)
 
@@ -399,26 +396,25 @@ class _Session:
     async def settle(
         self, field: str, confirm: Callable[[Any], bool], *others: str
     ) -> protocol.FaberData:
-        """Wait until a written field shows the change, then refresh the others."""
+        """Wait until a written field shows the change, then refresh the others.
+
+        Only a value read after the write counts: the cached one can be older
+        than the last change made with the remote or the app.
+        """
         self.last_settle_field = field
         self.last_settle_attempts = None
         self.last_settle_confirmed = False
-        event = self._event(field) if field in {"control", "flame_status"} else None
         for attempt in range(SETTLE_ATTEMPTS):
             self.last_settle_attempts = attempt + 1
-            if self._data is not None:
-                cached = getattr(self._data, field)
-                if cached is not None and confirm(cached):
-                    self.last_settle_confirmed = True
-                    break
-            if event is not None:
-                if not event.is_set():
-                    try:
-                        await asyncio.wait_for(event.wait(), SETTLE_INTERVAL)
-                    except TimeoutError:
-                        pass
-                else:
-                    event.clear()
+            if attempt == 0 and field == "control":
+                # A notification can only shorten the first wait, so a series of
+                # them cannot use up all attempts at once.
+                try:
+                    await asyncio.wait_for(
+                        self._control_notified.wait(), SETTLE_INTERVAL
+                    )
+                except TimeoutError:
+                    pass
             else:
                 await asyncio.sleep(SETTLE_INTERVAL)
             value = getattr(await self.refresh(field), field)
@@ -439,6 +435,7 @@ class _Session:
 
     async def write_control(self, command: bytes) -> None:
         """Write a fireplace control command (0601)."""
+        self._control_notified.clear()  # only notifications after this count
         await self._write_encrypted(protocol.CHAR_FIRE_CONTROL, command)
 
     async def read_energy_saving(self) -> protocol.EnergySavingState:
@@ -576,7 +573,7 @@ class FaberClient:
             "scanner_name": self._scanner_name,
             "adapter_idx": self._adapter_idx,
             "notifications_subscribed": bool(
-                session is not None and "control" in session._events
+                session is not None and session.notifications_subscribed
             ),
             "last_settle": {
                 "field": session.last_settle_field if session else None,

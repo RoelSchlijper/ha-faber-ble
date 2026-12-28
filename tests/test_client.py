@@ -147,6 +147,23 @@ class TestClient(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.session.last_settle_field, "control")
         self.assertFalse(self.session.last_settle_confirmed)
 
+    async def test_cached_state_does_not_confirm_a_command(self) -> None:
+        await self.client.async_get_data()
+        await self.client.async_set_power(True)
+        # Switched off with the remote; the cache still says on.
+        self.session.values[protocol.CHAR_FIRE_CONTROL] = bytes(
+            protocol.CONTROL_LENGTH
+        )
+        self.session.delay = 100
+        data = await self.client.async_set_power(True)
+        self.assertFalse(data.control.is_on)
+        self.assertFalse(self.session.last_settle_confirmed)
+
+    async def test_write_forgets_earlier_notifications(self) -> None:
+        self.session._control_notified.set()
+        await self.session.write_control(bytes(protocol.CONTROL_LENGTH))
+        self.assertFalse(self.session._control_notified.is_set())
+
     async def test_flame_height_from_off_switches_to_manual_first(self) -> None:
         await self.client.async_get_data()
         self.session.delay = 1
@@ -215,7 +232,7 @@ class TestClient(unittest.IsolatedAsyncioTestCase):
 
         self.assertEqual(self.session._data.control.volume, 77)
         self.assertEqual(published[-1].control.volume, 77)
-        self.assertTrue(self.session._event("control").is_set())
+        self.assertTrue(self.session._control_notified.is_set())
 
         # A plaintext notification of the expected length is also accepted.
         raw[0] = protocol.MODE_OFF
