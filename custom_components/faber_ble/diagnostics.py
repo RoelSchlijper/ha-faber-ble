@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import asdict
+import re
 from typing import Any
 
 from homeassistant.components.diagnostics import async_redact_data
@@ -13,6 +14,7 @@ from .const import CONF_APP_ID, CONF_CONTROL_SECRET
 from .coordinator import FaberConfigEntry
 
 TO_REDACT = {CONF_ADDRESS, CONF_APP_ID, CONF_CONTROL_SECRET, "unique_id"}
+_MAC_RE = re.compile(r"(?:[0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}")
 
 
 def _serialize(value: Any) -> Any:
@@ -35,7 +37,9 @@ async def async_get_config_entry_diagnostics(
     coordinator = entry.runtime_data
     data = coordinator.data
     last_success_time = getattr(coordinator, "last_update_success_time", None)
-    client_info = getattr(coordinator._client, "diagnostics_info", lambda: {})()
+    client_info = dict(getattr(coordinator._client, "diagnostics_info", lambda: {})())
+    if isinstance(scanner := client_info.get("scanner_name"), str):
+        client_info["scanner_name"] = _MAC_RE.sub("**REDACTED**", scanner)
     return {
         "entry": async_redact_data(entry.as_dict(), TO_REDACT),
         "last_update_success": coordinator.last_update_success,

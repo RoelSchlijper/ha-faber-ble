@@ -50,6 +50,9 @@ class FakeClient:
     async def async_disconnect(self) -> None:
         return None
 
+    def diagnostics_info(self) -> dict[str, object]:
+        return {"scanner_name": "hci0 (11:22:33:44:55:66)"}
+
 
 @pytest.fixture(autouse=True)
 def fake_client():
@@ -169,4 +172,5 @@ async def test_diagnostics_redacts_unique_id_and_records_poll_time(hass) -> None
     assert diagnostics["last_update_success_time"] is not None
     assert diagnostics["entry"]["unique_id"] == "**REDACTED**"
     assert diagnostics["entry"]["data"][CONF_ADDRESS] == "**REDACTED**"
+    assert diagnostics["client"]["scanner_name"] == "hci0 (**REDACTED**)"
 
