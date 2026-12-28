@@ -116,7 +116,7 @@ class FaberConfigFlow(ConfigFlow, domain=DOMAIN):
                 return await self.async_step_pair()
             client = self._client(*pairing)
             try:
-                await client.async_get_state()
+                await client.async_get_data()
             except FaberNotPairedError:
                 return await self.async_step_pair()
             except FaberConnectionError as err:
