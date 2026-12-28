@@ -79,14 +79,24 @@ async def async_setup_entry(
 ) -> None:
     """Set up the mood lighting zone lights."""
     coordinator = entry.runtime_data
-    effect = coordinator.data.effect
-    if effect is None:
-        return
-    async_add_entities(
-        FaberZoneLight(coordinator, description)
-        for description in ZONES
-        if getattr(effect, description.connected_attr)
-    )
+    added: set[str] = set()
+
+    def _async_add_new_entities() -> None:
+        effect = coordinator.data.effect
+        if effect is None:
+            return
+        new_entities = [
+            FaberZoneLight(coordinator, description)
+            for description in ZONES
+            if description.zone not in added
+            and getattr(effect, description.connected_attr)
+        ]
+        if new_entities:
+            added.update(entity._description.zone for entity in new_entities)
+            async_add_entities(new_entities)
+
+    _async_add_new_entities()
+    entry.async_on_unload(coordinator.async_add_listener(_async_add_new_entities))
 
 
 class FaberZoneLight(FaberEntity, RestoreEntity, LightEntity):

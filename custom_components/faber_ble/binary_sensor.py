@@ -98,12 +98,22 @@ async def async_setup_entry(
 ) -> None:
     """Set up the binary sensors."""
     coordinator = entry.runtime_data
-    has_flame_status = coordinator.data.flame_status is not None
-    async_add_entities(
-        FaberBinarySensor(coordinator, description)
-        for description in BINARY_SENSORS
-        if not description.requires_flame_status or has_flame_status
-    )
+    added: set[str] = set()
+
+    def _async_add_new_entities() -> None:
+        has_flame_status = coordinator.data.flame_status is not None
+        new_entities = [
+            FaberBinarySensor(coordinator, description)
+            for description in BINARY_SENSORS
+            if description.key not in added
+            and (not description.requires_flame_status or has_flame_status)
+        ]
+        if new_entities:
+            added.update(entity.entity_description.key for entity in new_entities)
+            async_add_entities(new_entities)
+
+    _async_add_new_entities()
+    entry.async_on_unload(coordinator.async_add_listener(_async_add_new_entities))
 
 
 class FaberBinarySensor(FaberEntity, BinarySensorEntity):

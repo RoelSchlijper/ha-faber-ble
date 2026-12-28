@@ -179,31 +179,55 @@ async def async_setup_entry(
 ) -> None:
     """Set up the number entities."""
     coordinator = entry.runtime_data
-    data = coordinator.data
-    entities: list[NumberEntity] = [FaberFlameVolumeNumber(coordinator)]
-    if data.energy_saving is not None:
-        entities.extend(
-            [
-                FaberInteractionTimeoutNumber(coordinator),
-                FaberPresenceTimeoutNumber(coordinator),
-            ]
-        )
-    if data.effect is not None and data.effect.has_beleving_hardware:
-        entities.append(FaberMoodIntensityNumber(coordinator))
-        if data.effect.audio_connected or (
-            data.beleving_config is not None and data.beleving_config.audio_used
-        ):
-            entities.append(FaberAudioVolumeNumber(coordinator))
-    if data.fp_config is not None:
-        entities.append(FaberFogHeightNumber(coordinator))
-    if data.fog_balance is not None:
-        entities.append(FaberFogBalanceNumber(coordinator))
-    entities.extend(
-        FaberSettingNumber(coordinator, description)
-        for description in SETTINGS
-        if description.exists_fn(data)
-    )
-    async_add_entities(entities)
+    added: set[str] = set()
+
+    def _add(key: str, factory: Callable[[], NumberEntity], out: list[NumberEntity]) -> None:
+        if key not in added:
+            added.add(key)
+            out.append(factory())
+
+    def _async_add_new_entities() -> None:
+        data = coordinator.data
+        entities: list[NumberEntity] = []
+        _add("flame_volume", lambda: FaberFlameVolumeNumber(coordinator), entities)
+        if data.energy_saving is not None:
+            _add(
+                "interaction_timeout",
+                lambda: FaberInteractionTimeoutNumber(coordinator),
+                entities,
+            )
+            _add(
+                "presence_timeout",
+                lambda: FaberPresenceTimeoutNumber(coordinator),
+                entities,
+            )
+        if data.effect is not None and data.effect.has_beleving_hardware:
+            _add(
+                "mood_intensity",
+                lambda: FaberMoodIntensityNumber(coordinator),
+                entities,
+            )
+            if data.effect.audio_connected or (
+                data.beleving_config is not None and data.beleving_config.audio_used
+            ):
+                _add(
+                    "audio_volume",
+                    lambda: FaberAudioVolumeNumber(coordinator),
+                    entities,
+                )
+        if data.fp_config is not None:
+            _add("fog_height", lambda: FaberFogHeightNumber(coordinator), entities)
+        if data.fog_balance is not None:
+            _add("fog_balance", lambda: FaberFogBalanceNumber(coordinator), entities)
+        for description in SETTINGS:
+            if description.key not in added and description.exists_fn(data):
+                added.add(description.key)
+                entities.append(FaberSettingNumber(coordinator, description))
+        if entities:
+            async_add_entities(entities)
+
+    _async_add_new_entities()
+    entry.async_on_unload(coordinator.async_add_listener(_async_add_new_entities))
 
 
 class FaberSettingNumber(FaberEntity, NumberEntity):

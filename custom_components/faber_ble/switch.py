@@ -73,30 +73,50 @@ async def async_setup_entry(
 ) -> None:
     """Set up the switches."""
     coordinator = entry.runtime_data
-    entities: list[SwitchEntity] = [
-        FaberPowerSwitch(coordinator),
-        FaberThermostatProgramSwitch(coordinator),
-    ]
-    if (
-        coordinator.data.effect is not None
-        and coordinator.data.effect.has_beleving_hardware
-    ):
-        entities.append(FaberMoodSwitch(coordinator))
-    if coordinator.data.effect is not None:
-        entities.append(FaberEmberBedFollowSwitch(coordinator))
-    if coordinator.data.energy_saving is not None:
-        entities.extend(
-            [
-                FaberOpenWindowSwitch(coordinator),
-                FaberPresenceDetectionSwitch(coordinator),
-            ]
+    added: set[str] = set()
+
+    def _add(key: str, factory: Callable[[], SwitchEntity], out: list[SwitchEntity]) -> None:
+        if key not in added:
+            added.add(key)
+            out.append(factory())
+
+    def _async_add_new_entities() -> None:
+        data = coordinator.data
+        entities: list[SwitchEntity] = []
+        _add("power", lambda: FaberPowerSwitch(coordinator), entities)
+        _add(
+            "thermostat_program",
+            lambda: FaberThermostatProgramSwitch(coordinator),
+            entities,
         )
-    entities.extend(
-        FaberSettingSwitch(coordinator, description)
-        for description in SETTINGS
-        if description.exists_fn(coordinator.data)
-    )
-    async_add_entities(entities)
+        if data.effect is not None and data.effect.has_beleving_hardware:
+            _add("mood_light", lambda: FaberMoodSwitch(coordinator), entities)
+        if data.effect is not None:
+            _add(
+                "ember_bed_follow",
+                lambda: FaberEmberBedFollowSwitch(coordinator),
+                entities,
+            )
+        if data.energy_saving is not None:
+            _add(
+                "open_window_detection",
+                lambda: FaberOpenWindowSwitch(coordinator),
+                entities,
+            )
+            _add(
+                "presence_detection",
+                lambda: FaberPresenceDetectionSwitch(coordinator),
+                entities,
+            )
+        for description in SETTINGS:
+            if description.key not in added and description.exists_fn(data):
+                added.add(description.key)
+                entities.append(FaberSettingSwitch(coordinator, description))
+        if entities:
+            async_add_entities(entities)
+
+    _async_add_new_entities()
+    entry.async_on_unload(coordinator.async_add_listener(_async_add_new_entities))
 
 
 class FaberSettingSwitch(FaberEntity, SwitchEntity):

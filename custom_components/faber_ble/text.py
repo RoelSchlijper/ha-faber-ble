@@ -20,9 +20,17 @@ async def async_setup_entry(
 ) -> None:
     """Set up one text entity for each day of the schedule."""
     coordinator = entry.runtime_data
-    if coordinator.data.schedule is None:
-        return
-    async_add_entities(FaberScheduleText(coordinator, day) for day in range(7))
+    added = False
+
+    def _async_add_new_entities() -> None:
+        nonlocal added
+        if added or coordinator.data.schedule is None:
+            return
+        added = True
+        async_add_entities(FaberScheduleText(coordinator, day) for day in range(7))
+
+    _async_add_new_entities()
+    entry.async_on_unload(coordinator.async_add_listener(_async_add_new_entities))
 
 
 class FaberScheduleText(FaberEntity, TextEntity):

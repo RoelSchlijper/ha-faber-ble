@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 from homeassistant.components.select import SelectEntity
 from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
@@ -28,19 +30,34 @@ async def async_setup_entry(
 ) -> None:
     """Set up the select entities."""
     coordinator = entry.runtime_data
-    data = coordinator.data
-    entities: list[SelectEntity] = [
-        FaberModeSelect(coordinator),
-        FaberHeaterSelect(coordinator),
-    ]
-    # Gas flame patterns do not apply to electric models (e-MatriX 800/1050/1300).
-    if not data.is_electric_model:
-        entities.append(FaberPatternSelect(coordinator))
-    if data.effect is not None and data.effect.has_beleving_hardware:
-        entities.append(FaberMoodThemeSelect(coordinator))
-    if data.fp_config is not None:
-        entities.append(FaberRemoteHeatSelect(coordinator))
-    async_add_entities(entities)
+    added: set[str] = set()
+
+    def _add(key: str, factory: Callable[[], SelectEntity], out: list[SelectEntity]) -> None:
+        if key not in added:
+            added.add(key)
+            out.append(factory())
+
+    def _async_add_new_entities() -> None:
+        data = coordinator.data
+        entities: list[SelectEntity] = []
+        _add("mode_select", lambda: FaberModeSelect(coordinator), entities)
+        _add("heater", lambda: FaberHeaterSelect(coordinator), entities)
+        # Gas flame patterns do not apply to electric models (e-MatriX 800/1050/1300).
+        if not data.is_electric_model:
+            _add("pattern", lambda: FaberPatternSelect(coordinator), entities)
+        if data.effect is not None and data.effect.has_beleving_hardware:
+            _add("mood_theme", lambda: FaberMoodThemeSelect(coordinator), entities)
+        if data.fp_config is not None:
+            _add(
+                "remote_heat_level",
+                lambda: FaberRemoteHeatSelect(coordinator),
+                entities,
+            )
+        if entities:
+            async_add_entities(entities)
+
+    _async_add_new_entities()
+    entry.async_on_unload(coordinator.async_add_listener(_async_add_new_entities))
 
 
 class FaberModeSelect(FaberEntity, SelectEntity):

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from datetime import date
 from typing import Any
 
@@ -32,32 +33,53 @@ async def async_setup_entry(
 ) -> None:
     """Set up the sensors."""
     coordinator = entry.runtime_data
-    data = coordinator.data
-    entities: list[SensorEntity] = [
-        FaberModeSensor(coordinator),
-        FaberRunningModeSensor(coordinator),
-    ]
-    if data.flame_status is not None:
-        entities.append(FaberFlameStateSensor(coordinator))
-    if data.climate is not None:
-        if data.climate.temperature is not None:
-            entities.append(FaberTemperatureSensor(coordinator))
-        if data.climate.humidity is not None:
-            entities.append(FaberHumiditySensor(coordinator))
-        if data.climate.pressure is not None:
-            entities.append(FaberPressureSensor(coordinator))
-        if data.climate.air_quality is not None:
-            entities.append(FaberAirQualitySensor(coordinator))
-    if data.maintenance is not None:
-        entities.extend(
-            [
-                FaberMaintenanceDateSensor(coordinator),
-                FaberMaintenanceHoursSensor(coordinator),
-            ]
-        )
-    if data.errors is not None:
-        entities.append(FaberActiveErrorsSensor(coordinator))
-    async_add_entities(entities)
+    added: set[str] = set()
+
+    def _add(key: str, factory: Callable[[], SensorEntity], out: list[SensorEntity]) -> None:
+        if key not in added:
+            added.add(key)
+            out.append(factory())
+
+    def _async_add_new_entities() -> None:
+        data = coordinator.data
+        entities: list[SensorEntity] = []
+        _add("mode", lambda: FaberModeSensor(coordinator), entities)
+        _add("running_mode", lambda: FaberRunningModeSensor(coordinator), entities)
+        if data.flame_status is not None:
+            _add("flame_state", lambda: FaberFlameStateSensor(coordinator), entities)
+        if data.climate is not None:
+            if data.climate.temperature is not None:
+                _add(
+                    "temperature", lambda: FaberTemperatureSensor(coordinator), entities
+                )
+            if data.climate.humidity is not None:
+                _add("humidity", lambda: FaberHumiditySensor(coordinator), entities)
+            if data.climate.pressure is not None:
+                _add("pressure", lambda: FaberPressureSensor(coordinator), entities)
+            if data.climate.air_quality is not None:
+                _add(
+                    "air_quality", lambda: FaberAirQualitySensor(coordinator), entities
+                )
+        if data.maintenance is not None:
+            _add(
+                "maintenance_date",
+                lambda: FaberMaintenanceDateSensor(coordinator),
+                entities,
+            )
+            _add(
+                "maintenance_hours",
+                lambda: FaberMaintenanceHoursSensor(coordinator),
+                entities,
+            )
+        if data.errors is not None:
+            _add(
+                "active_errors", lambda: FaberActiveErrorsSensor(coordinator), entities
+            )
+        if entities:
+            async_add_entities(entities)
+
+    _async_add_new_entities()
+    entry.async_on_unload(coordinator.async_add_listener(_async_add_new_entities))
 
 
 class FaberModeSensor(FaberEntity, SensorEntity):
