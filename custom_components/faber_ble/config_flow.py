@@ -63,6 +63,7 @@ class FaberConfigFlow(ConfigFlow, domain=DOMAIN):
         self._name = DEFAULT_NAME
         self._app_id = secrets.token_hex(16)
         self._discovered: dict[str, str] = {}
+        self._discovered_names: dict[str, str] = {}
 
     def _client(self, app_id: str, secret: str | None) -> FaberClient:
         return FaberClient(
@@ -81,6 +82,8 @@ class FaberConfigFlow(ConfigFlow, domain=DOMAIN):
         await self.async_set_unique_id(discovery_info.address)
         self._abort_if_unique_id_configured()
         self._address = discovery_info.address
+        if (name := (getattr(discovery_info, "name", None) or "").strip()):
+            self._name = name
         self.context["title_placeholders"] = {"name": self._name}
         return await self.async_step_confirm()
 
@@ -90,16 +93,25 @@ class FaberConfigFlow(ConfigFlow, domain=DOMAIN):
         """Let the user pick a fireplace."""
         if user_input is not None:
             self._address = user_input[CONF_ADDRESS]
+            self._name = self._discovered_names.get(self._address, DEFAULT_NAME)
             await self.async_set_unique_id(self._address, raise_on_progress=False)
             self._abort_if_unique_id_configured()
             return await self.async_step_confirm()
 
         configured = self._async_current_ids(include_ignore=False)
-        self._discovered = {
-            info.address: f"{DEFAULT_NAME} ({info.address})"
+        discovered = [
+            info
             for info in bluetooth.async_discovered_service_info(self.hass, True)
             if MANUFACTURER_ID in info.manufacturer_data
             and info.address not in configured
+        ]
+        self._discovered_names = {
+            info.address: (info.name or DEFAULT_NAME).strip() or DEFAULT_NAME
+            for info in discovered
+        }
+        self._discovered = {
+            info.address: f"{self._discovered_names[info.address]} ({info.address})"
+            for info in discovered
         }
         if not self._discovered:
             return self.async_abort(reason="no_devices_found")
