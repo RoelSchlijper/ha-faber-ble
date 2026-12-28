@@ -9,7 +9,7 @@ CONF_CONTROL_SECRET = "control_secret"
 # Name this client reports to the fireplace when it connects.
 CLIENT_NAME = "HomeAssistant"
 
-# Polls reuse one open connection. The Faber app may not connect while it is open.
+# Polls reuse one open connection.
 DEFAULT_SCAN_INTERVAL = 60
 MIN_SCAN_INTERVAL = 10
 MAX_SCAN_INTERVAL = 300

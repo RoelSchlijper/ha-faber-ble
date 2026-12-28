@@ -14,7 +14,6 @@ No cloud account or internet connection required — Home Assistant communicates
 ## Requirements
 
 - Home Assistant 2025.3 or newer with a working Bluetooth adapter in range of the fireplace (local BlueZ adapters allow slower connection timing; [ESPHome Bluetooth Proxies](https://esphome.io/components/bluetooth_proxy.html) cannot apply custom connection timing, which may cause some fireplaces to stop responding until power-cycled)
-- **Close the official Faber app on your phone** — the fireplace only accepts one Bluetooth connection at a time
 
 ## Installation
 
@@ -33,9 +32,8 @@ No cloud account or internet connection required — Home Assistant communicates
 
 ## Setup & Pairing
 
-1. Close the Faber app on your phone.
-2. Go to **Settings → Devices & services → Add integration** and search for **Faber Fireplace (Bluetooth)** (or accept the automatic Bluetooth discovery).
-3. Put the fireplace in **Bluetooth pairing mode** when prompted and submit.
+1. Go to **Settings → Devices & services → Add integration** and search for **Faber Fireplace (Bluetooth)** (or accept the automatic Bluetooth discovery).
+2. Put the fireplace in **Bluetooth pairing mode** when prompted and submit.
 
 ## Protocol Documentation
 
