@@ -572,6 +572,11 @@ class FaberClient:
         async with self._paired_session() as session:
             return await session.read_all()
 
+    async def async_refresh_fields(self, *fields: str) -> protocol.FaberData:
+        """Refresh only these fields, keeping the rest of the cached state."""
+        async with self._paired_session() as session:
+            return await session.refresh(*fields)
+
     async def async_update_control(
         self, *, require_on: bool = False, **kwargs: object
     ) -> protocol.FaberData:

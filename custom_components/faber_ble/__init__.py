@@ -28,6 +28,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: FaberConfigEntry) -> boo
         hass.config_entries.async_update_entry(entry, title=DEFAULT_NAME)
     coordinator = FaberCoordinator(hass, entry)
 
+    async def _async_reload(
+        _hass: HomeAssistant, updated_entry: FaberConfigEntry
+    ) -> None:
+        await hass.config_entries.async_reload(updated_entry.entry_id)
+
+    entry.async_on_unload(entry.add_update_listener(_async_reload))
+
     async def _async_stop(_event: Event) -> None:
         await coordinator.async_shutdown()
 

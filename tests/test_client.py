@@ -221,6 +221,16 @@ class TestClient(unittest.IsolatedAsyncioTestCase):
         self.session._on_control_notify(None, bytearray(raw))
         self.assertFalse(self.session._data.control.is_on)
 
+    async def test_refresh_fields_reads_only_requested_fields(self) -> None:
+        await self.client.async_get_data()
+        self.session.reads.clear()
+        self.session.values[protocol.CHAR_CLIMATE] = struct.pack(
+            ">Bhhhh", 1, 2300, 0, 0, 0
+        )
+        data = await self.client.async_refresh_fields("climate")
+        self.assertEqual(data.climate.temperature, 23.0)
+        self.assertEqual(self.session.reads, [protocol.CHAR_CLIMATE])
+
     async def test_model_is_read_once_per_connection(self) -> None:
         await self.client.async_get_data()
         data = await self.client.async_get_data()

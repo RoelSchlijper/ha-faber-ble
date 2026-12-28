@@ -3,18 +3,28 @@
 from __future__ import annotations
 
 from collections.abc import Awaitable
+from datetime import timedelta
 import logging
 
 from homeassistant.components import bluetooth
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import CONF_ADDRESS
+from homeassistant.const import CONF_ADDRESS, CONF_SCAN_INTERVAL
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryAuthFailed, HomeAssistantError
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
 
 from .client import FaberClient, FaberError, FaberNotPairedError
-from .const import CONF_APP_ID, CONF_CONTROL_SECRET, DOMAIN, UPDATE_INTERVAL
+from .const import (
+    CONF_APP_ID,
+    CONF_CONTROL_SECRET,
+    DEFAULT_SCAN_INTERVAL,
+    DOMAIN,
+    FAST_POLL_FIELDS,
+    FULL_POLL_EVERY,
+    MAX_SCAN_INTERVAL,
+    MIN_SCAN_INTERVAL,
+)
 from .protocol import MODE_MANUAL, MODE_RESET, MODE_THERMOSTAT, FaberData
 
 _LOGGER = logging.getLogger(__name__)
@@ -29,13 +39,19 @@ class FaberCoordinator(DataUpdateCoordinator[FaberData]):
 
     def __init__(self, hass: HomeAssistant, entry: FaberConfigEntry) -> None:
         """Initialize the coordinator."""
+        try:
+            scan_interval = int(entry.options.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL))
+        except (TypeError, ValueError):
+            scan_interval = DEFAULT_SCAN_INTERVAL
+        scan_interval = min(MAX_SCAN_INTERVAL, max(MIN_SCAN_INTERVAL, scan_interval))
         super().__init__(
             hass,
             _LOGGER,
             config_entry=entry,
             name=DOMAIN,
-            update_interval=UPDATE_INTERVAL,
+            update_interval=timedelta(seconds=scan_interval),
         )
+        self._poll_count = 0
         self.address: str = entry.data[CONF_ADDRESS]
         # The fireplace cannot report zone colors, so remember what was sent.
         self.zone_colors: dict[str, tuple[int, int, int]] = {}
@@ -55,8 +71,11 @@ class FaberCoordinator(DataUpdateCoordinator[FaberData]):
         await self._client.async_disconnect()
 
     async def _async_update_data(self) -> FaberData:
+        self._poll_count += 1
         try:
-            return await self._client.async_get_data()
+            if self.data is None or self._poll_count % FULL_POLL_EVERY == 0:
+                return await self._client.async_get_data()
+            return await self._client.async_refresh_fields(*FAST_POLL_FIELDS)
         except FaberNotPairedError as err:
             raise ConfigEntryAuthFailed(str(err)) from err
         except FaberError as err:

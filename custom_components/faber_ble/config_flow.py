@@ -13,16 +13,25 @@ import voluptuous as vol
 
 from homeassistant.components import bluetooth
 from homeassistant.components.bluetooth import BluetoothServiceInfoBleak
-from homeassistant.config_entries import SOURCE_REAUTH, ConfigFlow, ConfigFlowResult
-from homeassistant.const import CONF_ADDRESS
+from homeassistant.config_entries import (
+    SOURCE_REAUTH,
+    ConfigEntry,
+    ConfigFlow,
+    ConfigFlowResult,
+    OptionsFlow,
+)
+from homeassistant.const import CONF_ADDRESS, CONF_SCAN_INTERVAL
 
 from .client import FaberClient, FaberConnectionError, FaberNotPairedError
 from .const import (
     CONF_APP_ID,
     CONF_CONTROL_SECRET,
     DEFAULT_NAME,
+    DEFAULT_SCAN_INTERVAL,
     DOMAIN,
     LEGACY_STATE_FILE,
+    MAX_SCAN_INTERVAL,
+    MIN_SCAN_INTERVAL,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -165,6 +174,10 @@ class FaberConfigFlow(ConfigFlow, domain=DOMAIN):
         self._name = self._get_reauth_entry().title
         return await self.async_step_pair()
 
+    def async_get_options_flow(self, config_entry: ConfigEntry) -> OptionsFlow:
+        """Return the options flow for this integration."""
+        return FaberOptionsFlow(config_entry)
+
     def _finish(self, app_id: str, secret: str) -> ConfigFlowResult:
         data = {
             CONF_ADDRESS: self._address,
@@ -176,3 +189,43 @@ class FaberConfigFlow(ConfigFlow, domain=DOMAIN):
                 self._get_reauth_entry(), data_updates=data
             )
         return self.async_create_entry(title=self._name, data=data)
+
+
+class FaberOptionsFlow(OptionsFlow):
+    """Options flow for the Faber fireplace integration."""
+
+    def __init__(self, config_entry: ConfigEntry | None = None) -> None:
+        """Initialize the options flow."""
+        super().__init__()
+        self._given_config_entry = config_entry
+
+    @property
+    def _current_entry(self) -> ConfigEntry | None:
+        return getattr(self, "_config_entry", None) or self._given_config_entry
+
+    async def async_step_init(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Let the user configure the poll interval."""
+        if user_input is not None:
+            return self.async_create_entry(
+                title="",
+                data={CONF_SCAN_INTERVAL: int(user_input[CONF_SCAN_INTERVAL])},
+            )
+        current = DEFAULT_SCAN_INTERVAL
+        if (entry := self._current_entry) is not None:
+            try:
+                current = int(entry.options.get(CONF_SCAN_INTERVAL, current))
+            except (TypeError, ValueError):
+                current = DEFAULT_SCAN_INTERVAL
+        return self.async_show_form(
+            step_id="init",
+            data_schema=vol.Schema(
+                {
+                    vol.Required(CONF_SCAN_INTERVAL, default=current): vol.All(
+                        vol.Coerce(int),
+                        vol.Range(min=MIN_SCAN_INTERVAL, max=MAX_SCAN_INTERVAL),
+                    )
+                }
+            ),
+        )
