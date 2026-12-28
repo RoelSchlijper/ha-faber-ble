@@ -124,6 +124,7 @@ class FaberCoordinator(DataUpdateCoordinator[FaberData]):
         """
         self.data = data
         self.last_update_success = True
+        self.last_update_success_time = dt_util.utcnow()
         self.async_update_listeners()
 
     async def _async_command(
