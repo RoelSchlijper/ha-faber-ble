@@ -3,7 +3,7 @@
 from datetime import timedelta
 
 DOMAIN = "faber_ble"
-DEFAULT_NAME = "e-MatriX 1300"
+DEFAULT_NAME = "Faber Fireplace"
 
 CONF_APP_ID = "app_id"
 CONF_CONTROL_SECRET = "control_secret"
