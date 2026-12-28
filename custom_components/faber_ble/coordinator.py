@@ -46,6 +46,7 @@ class FaberCoordinator(DataUpdateCoordinator[FaberData]):
             lambda: bluetooth.async_ble_device_from_address(
                 hass, self.address, connectable=True
             ),
+            on_data=self._async_apply,
         )
 
     async def async_shutdown(self) -> None:

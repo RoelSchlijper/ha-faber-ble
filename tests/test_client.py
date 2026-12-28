@@ -199,6 +199,28 @@ class TestClient(unittest.IsolatedAsyncioTestCase):
         data = await self.session.refresh("climate")
         self.assertEqual(data.climate.temperature, 20.0)
 
+    async def test_control_notification_updates_cache_and_publishes(self) -> None:
+        published: list[object] = []
+        self.session._on_data = published.append
+        await self.client.async_get_data()
+        published.clear()
+
+        raw = bytearray(protocol.CONTROL_LENGTH)
+        raw[0] = protocol.MODE_MANUAL
+        raw[5] = 77
+        packet = protocol.encrypt_packet(bytes(raw), self.session._key)
+        self.session._on_control_notify(None, bytearray(packet))
+
+        self.assertEqual(self.session._data.control.volume, 77)
+        self.assertEqual(published[-1].control.volume, 77)
+        self.assertTrue(self.session._event("control").is_set())
+
+        # A plaintext notification of the expected length is also accepted.
+        raw[0] = protocol.MODE_OFF
+        raw[5] = 0
+        self.session._on_control_notify(None, bytearray(raw))
+        self.assertFalse(self.session._data.control.is_on)
+
     async def test_model_is_read_once_per_connection(self) -> None:
         await self.client.async_get_data()
         data = await self.client.async_get_data()

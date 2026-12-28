@@ -105,10 +105,16 @@ class _CalmBleakClient(HaBleakClientWrapper):
 class _Session:
     """One open connection with an established session key."""
 
-    def __init__(self, client: _CalmBleakClient) -> None:
+    def __init__(
+        self,
+        client: _CalmBleakClient,
+        on_data: Callable[[protocol.FaberData], None] | None = None,
+    ) -> None:
         self._client = client
+        self._on_data = on_data
         self._responses: asyncio.Queue[bytes] = asyncio.Queue()
         self._vcc_notifications: asyncio.Queue[bytes] = asyncio.Queue()
+        self._events: dict[str, asyncio.Event] = {}
         self._key = 0
         self._vcc_supported: set[int] = set()
         self._vcc_unsupported: set[int] = set()
@@ -117,11 +123,65 @@ class _Session:
         self._data: protocol.FaberData | None = None
         self.paired = False
 
+    def _event(self, field: str) -> asyncio.Event:
+        if (event := self._events.get(field)) is None:
+            event = self._events[field] = asyncio.Event()
+        return event
+
+    def _publish(self) -> None:
+        if self._on_data is None or self._data is None:
+            return
+        try:
+            self._on_data(self._data)
+        except Exception as err:  # noqa: BLE001 - callbacks must not break BLE handling
+            _LOGGER.debug("Error publishing notified state: %s", err)
+
     def _on_notify(self, _char: BleakGATTCharacteristic, data: bytearray) -> None:
         self._responses.put_nowait(bytes(data))
 
     def _on_vcc_notify(self, _char: BleakGATTCharacteristic, data: bytearray) -> None:
         self._vcc_notifications.put_nowait(bytes(data))
+
+    def _parse_notification(
+        self, data: bytearray, parser: Callable[[bytes], _T], plain_length: int
+    ) -> _T:
+        raw = bytes(data)
+        try:
+            return parser(protocol.decrypt_packet(raw, self._key))
+        except protocol.ProtocolError:
+            if len(raw) != plain_length:
+                raise
+            return parser(raw)
+
+    def _on_control_notify(
+        self, _char: BleakGATTCharacteristic, data: bytearray
+    ) -> None:
+        self._event("control").set()
+        try:
+            state = self._parse_notification(
+                data, protocol.parse_control, protocol.CONTROL_LENGTH
+            )
+        except protocol.ProtocolError as err:
+            _LOGGER.debug("Undecodable control notification: %s", err)
+            return
+        if self._data is not None:
+            self._data = replace(self._data, control=state)
+            self._publish()
+
+    def _on_flame_status_notify(
+        self, _char: BleakGATTCharacteristic, data: bytearray
+    ) -> None:
+        self._event("flame_status").set()
+        try:
+            state = self._parse_notification(
+                data, protocol.parse_flame_status, 2
+            )
+        except protocol.ProtocolError as err:
+            _LOGGER.debug("Undecodable flame status notification: %s", err)
+            return
+        if self._data is not None:
+            self._data = replace(self._data, flame_status=state)
+            self._publish()
 
     async def _command(self, request: bytes) -> bytes:
         while not self._responses.empty():
@@ -149,6 +209,16 @@ class _Session:
             protocol.session_request(app_id, secret, random, CLIENT_NAME)
         )
         self.paired, self._key = protocol.parse_session_response(response, random)
+        # 0601/0602 support notifications (see PROTOCOL.md). They are only a
+        # wake-up/confirmation aid here; polling remains the fallback.
+        for char_uuid, handler in (
+            (protocol.CHAR_FIRE_CONTROL, self._on_control_notify),
+            (protocol.CHAR_FLAME_STATUS, self._on_flame_status_notify),
+        ):
+            try:
+                await self._client.start_notify(char_uuid, handler)
+            except BLEAK_RETRY_EXCEPTIONS as err:
+                _LOGGER.debug("Could not subscribe to %s: %s", char_uuid, err)
 
     @property
     def is_connected(self) -> bool:
@@ -322,8 +392,22 @@ class _Session:
         self, field: str, confirm: Callable[[Any], bool], *others: str
     ) -> protocol.FaberData:
         """Wait until a written field shows the change, then refresh the others."""
+        event = self._event(field) if field in {"control", "flame_status"} else None
         for _ in range(SETTLE_ATTEMPTS):
-            await asyncio.sleep(SETTLE_INTERVAL)
+            if self._data is not None:
+                cached = getattr(self._data, field)
+                if cached is not None and confirm(cached):
+                    break
+            if event is not None:
+                if not event.is_set():
+                    try:
+                        await asyncio.wait_for(event.wait(), SETTLE_INTERVAL)
+                    except TimeoutError:
+                        pass
+                else:
+                    event.clear()
+            else:
+                await asyncio.sleep(SETTLE_INTERVAL)
             value = getattr(await self.refresh(field), field)
             if value is None or confirm(value):
                 break
@@ -406,6 +490,7 @@ class FaberClient:
         app_id: str,
         control_secret: str | None,
         get_device: Callable[[], BLEDevice | None],
+        on_data: Callable[[protocol.FaberData], None] | None = None,
     ) -> None:
         """Initialize the client."""
         self._address = address
@@ -417,6 +502,7 @@ class FaberClient:
             bytes.fromhex(control_secret) if control_secret else protocol.EMPTY_SECRET
         )
         self._get_device = get_device
+        self._on_data = on_data
         self._lock = asyncio.Lock()
         self._current: _Session | None = None
 
@@ -436,7 +522,7 @@ class FaberClient:
             max_attempts=1,  # the next poll tries again
             ble_device_callback=lambda: self._get_device() or device,
         )
-        session = _Session(client)
+        session = _Session(client, self._on_data)
         try:
             await session.open(self._app_id, self._secret)
         except BaseException:
