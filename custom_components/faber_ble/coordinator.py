@@ -12,6 +12,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_ADDRESS, CONF_SCAN_INTERVAL
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryAuthFailed, HomeAssistantError
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
 
@@ -99,11 +100,39 @@ class FaberCoordinator(DataUpdateCoordinator[FaberData]):
         _LOGGER.debug("Fireplace is available again; refreshing")
         self.hass.async_create_task(self.async_request_refresh())
 
+    def _sync_timing_issue(self) -> None:
+        """Create or clear the unsafe-connection-timing repair issue."""
+        applied = getattr(self._client, "_slow_timing_applied", None)
+        try:
+            if applied is True:
+                ir.async_delete_issue(
+                    self.hass, DOMAIN, "unsafe_connection_timing"
+                )
+            elif applied is False:
+                ir.async_create_issue(
+                    self.hass,
+                    DOMAIN,
+                    "unsafe_connection_timing",
+                    is_fixable=False,
+                    severity=ir.IssueSeverity.WARNING,
+                    translation_key="unsafe_connection_timing",
+                    translation_placeholders={
+                        "scanner": getattr(self._client, "_scanner_name", None)
+                        or "unknown"
+                    },
+                )
+        except Exception as err:  # noqa: BLE001 - repairs are best-effort
+            _LOGGER.debug("Could not sync connection timing issue: %s", err)
+
     async def async_shutdown(self) -> None:
         """Stop polling and release the Bluetooth connection."""
         if self._unregister_bluetooth_callback is not None:
             self._unregister_bluetooth_callback()
             self._unregister_bluetooth_callback = None
+        try:
+            ir.async_delete_issue(self.hass, DOMAIN, "unsafe_connection_timing")
+        except Exception:  # noqa: BLE001 - best-effort cleanup
+            pass
         await super().async_shutdown()
         await self._client.async_disconnect()
 
@@ -112,8 +141,11 @@ class FaberCoordinator(DataUpdateCoordinator[FaberData]):
         started = time.monotonic()
         try:
             if self.data is None or self._poll_count % FULL_POLL_EVERY == 0:
-                return await self._client.async_get_data()
-            return await self._client.async_refresh_fields(*FAST_POLL_FIELDS)
+                data = await self._client.async_get_data()
+            else:
+                data = await self._client.async_refresh_fields(*FAST_POLL_FIELDS)
+            self._sync_timing_issue()
+            return data
         except FaberNotPairedError as err:
             raise ConfigEntryAuthFailed(str(err)) from err
         except FaberError as err:

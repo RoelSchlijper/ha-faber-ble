@@ -27,6 +27,23 @@
       "reauth_successful": "Der Kamin wurde erneut gekoppelt."
     }
   },
+  "options": {
+    "step": {
+      "init": {
+        "data": {
+          "scan_interval": "Abfrageintervall (Sekunden)"
+        }
+      }
+    }
+  },
+  "issues": {
+    "issue": {
+      "unsafe_connection_timing": {
+        "title": "Bluetooth-Verbindungs-Timing nicht angewendet",
+        "description": "Das langsame Bluetooth-Verbindungs-Timing konnte für diesen Kamin auf Scanner {scanner} nicht angewendet werden. Schnelles Timing kann dazu führen, dass einige Kamine nicht mehr reagieren, bis die Stromversorgung getrennt wird. Ein lokaler Bluetooth-Adapter wird empfohlen."
+      }
+    }
+  },
   "entity": {
     "binary_sensor": {
       "flame": {
